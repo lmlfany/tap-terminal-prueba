@@ -1,0 +1,11 @@
+# Especificaciones del examen (PDF y material privado)
+especificaciones/
+
+# Instrucciones para Claude Code
+CLAUDE.md
+
+
+# Credenciales
+atlas-credentials.env
+*.env
+!.env.example
