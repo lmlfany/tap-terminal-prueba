@@ -7,10 +7,11 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 use MongoDB\Laravel\Auth\User as Authenticatable;
+use App\Models\Concerns\Auditable;
 
 class User extends Authenticatable
 {
-    use HasApiTokens, HasFactory, Notifiable, HasAutoCode;
+    use HasApiTokens, HasFactory, Notifiable, HasAutoCode, Auditable;
 
     public const CODE_PREFIX = 'USR';
 

@@ -93,15 +93,17 @@ php artisan migrate:fresh --seed   # borra todo y vuelve a crear
 
 **Seeder** (`DatabaseSeeder`, usa `firstOrCreate` para poder ejecutarse varias veces):
 
-- Secciones: `productos`, `usuarios`, `perfiles`
-- Perfil `Administrador` con todas las secciones
+- Secciones: `productos`, `usuarios`, `perfiles`, `bitacora`
+- Perfil `Administrador`: en cada ejecución se le reasignan **todas** las secciones, así recibe las nuevas al volver a correr el seeder.
 - Usuario admin:
 
 | Correo | Contraseña |
 |---|---|
 | `admin@tapterminal.test` | `Admin123*` |
 
-> Pendiente: productos de ejemplo cuando exista el módulo de Productos.
+- 6 productos de ejemplo (`PRD-0001` a `PRD-0006`). Se identifican por `name` para no duplicarlos.
+
+> Como los modelos usan el trait `Auditable`, el seeder también deja registros `created` en la bitácora, con `user_id: null` porque no hay usuario logueado.
 
 ---
 
@@ -110,13 +112,26 @@ php artisan migrate:fresh --seed   # borra todo y vuelve a crear
 ```
 app/
   Http/
-    Controllers/Api/AuthController.php   -> login, me, logout
+    Controllers/Api/
+      AuthController.php                 -> login, me, logout
+      ProductController.php              -> CRUD de productos
+      ProfileController.php              -> CRUD de perfiles
+      SectionController.php              -> catálogo de secciones
+      AuditLogController.php             -> consulta de la bitácora
     Middleware/EnsureSectionAccess.php   -> middleware section:<clave>
-    Requests/Auth/LoginRequest.php       -> validación del login
+    Requests/
+      Auth/LoginRequest.php
+      Product/ProductRequest.php
+      Profile/ProfileRequest.php
+    Resources/                           -> formato de salida (fechas d/m/Y H:i)
+      ProductResource.php · ProfileResource.php · AuditLogResource.php
   Models/
-    Concerns/HasAutoCode.php             -> asigna el código (USR-0001...) en "creating"
+    Concerns/
+      HasAutoCode.php                    -> asigna el código (PRD-0001...) en "creating"
+      Auditable.php                      -> registra created/updated/deleted en audit_logs
     User.php                             -> hereda de MongoDB\Laravel\Auth\User
-    Profile.php · Section.php
+    Product.php · Profile.php · Section.php
+    AuditLog.php                         -> registro de la bitácora
     PersonalAccessToken.php              -> tokens de Sanctum guardados en MongoDB
   Providers/AppServiceProvider.php       -> registra el modelo de tokens en Sanctum
   Services/CodeGenerator.php             -> contador atómico (colección counters)
@@ -146,7 +161,8 @@ routes/api.php
 |---|---|---|
 | 401 | Sin token, token inválido o revocado | `{"message": "Unauthenticated."}` |
 | 403 | El usuario no tiene la sección requerida | `{"message": "No tienes acceso a esta sección."}` |
-| 404 | Ruta o recurso inexistente | `{"message": "..."}` |
+| 404 | Ruta o recurso inexistente | `{"message": "No query results for model [App\\Models\\Product] <id>"}` |
+| 409 | Conflicto de negocio (ej. borrar un perfil que tiene usuarios) | `{"message": "..."}` |
 | 422 | Falla la validación del FormRequest | `{"message": "...", "errors": {"campo": ["..."]}}` |
 | 429 | Se superó el límite de peticiones | `{"message": "Too Many Attempts."}` |
 | 500 | Error interno | `{"message": "Server Error"}` (con `APP_DEBUG=false`) |
@@ -160,6 +176,22 @@ routes/api.php
 | POST | [`/auth/login`](#post-authlogin) | Inicia sesión y devuelve el token | Pública · máx. 5 intentos/min |
 | GET | [`/auth/me`](#get-authme) | Usuario autenticado y sus secciones | `auth:sanctum` |
 | POST | [`/auth/logout`](#post-authlogout) | Revoca el token actual | `auth:sanctum` |
+| GET | [`/products`](#get-products) | Lista los productos | `section:productos` |
+| POST | [`/products`](#post-products) | Crea un producto | `section:productos` |
+| GET | [`/products/{id}`](#get-productsid) | Detalle de un producto | `section:productos` |
+| PUT | [`/products/{id}`](#put-productsid) | Actualiza un producto | `section:productos` |
+| DELETE | [`/products/{id}`](#delete-productsid) | Elimina un producto | `section:productos` |
+| GET | [`/profiles`](#get-profiles) | Lista los perfiles | `section:perfiles` |
+| POST | [`/profiles`](#post-profiles) | Crea un perfil | `section:perfiles` |
+| GET | [`/profiles/{id}`](#get-profilesid) | Detalle del perfil (modal) | `section:perfiles` |
+| PUT | [`/profiles/{id}`](#put-profilesid) | Actualiza un perfil | `section:perfiles` |
+| DELETE | [`/profiles/{id}`](#delete-profilesid) | Elimina un perfil sin usuarios | `section:perfiles` |
+| GET | [`/sections`](#get-sections) | Catálogo de secciones | `section:perfiles` |
+| GET | [`/audit-logs`](#get-audit-logs) | Bitácora de cambios (paginada) | `section:bitacora` |
+
+Todas las rutas con `section:` requieren además el token (`auth:sanctum`): sin token → 401; con token pero sin la sección → 403.
+
+> Las respuestas 401, 403, 404, 422 y 429 son las reales de la API. Las 200 y 201 son representativas (los `id`, el token y las fechas cambian en cada instalación).
 
 ### Auth
 
@@ -184,20 +216,20 @@ Inicia sesión con correo y contraseña. Devuelve un token Bearer, el usuario y 
 }
 ```
 
-**200 OK**
+**200 OK** (respuesta real; el token se ocultó)
 ```json
 {
-    "token": "6751f0c2a1b2c3d4e5f60003|Xy9kP2mQ7vT4rLw8nB3cF6hJ1sD5gA0eZuYiOoKq",
+    "token": "6b14c723c712c2f35d0d44d2|<token-de-ejemplo>",
     "user": {
-        "code": "USR-0001",
-        "name": "Administrador",
         "email": "admin@tapterminal.test",
-        "profile_ids": ["6751f0c2a1b2c3d4e5f60001"],
-        "updated_at": "2026-12-05T18:30:00.000000Z",
-        "created_at": "2026-12-05T18:30:00.000000Z",
-        "id": "6751f0c2a1b2c3d4e5f60002"
+        "name": "Administrador",
+        "profile_ids": ["6b14c0bd11d3716f00051376"],
+        "code": "USR-0001",
+        "updated_at": "2026-12-06T01:56:14.102000Z",
+        "created_at": "2026-12-06T01:56:14.102000Z",
+        "id": "6b14c0be11d3716f00051377"
     },
-    "sections": ["productos", "usuarios", "perfiles"]
+    "sections": ["productos", "usuarios", "perfiles", "bitacora"]
 }
 ```
 
@@ -262,15 +294,15 @@ Devuelve el usuario autenticado y sus secciones. El frontend lo usa para reconst
 ```json
 {
     "user": {
-        "code": "USR-0001",
-        "name": "Administrador",
         "email": "admin@tapterminal.test",
-        "profile_ids": ["6751f0c2a1b2c3d4e5f60001"],
-        "updated_at": "2026-12-05T18:30:00.000000Z",
-        "created_at": "2026-12-05T18:30:00.000000Z",
-        "id": "6751f0c2a1b2c3d4e5f60002"
+        "name": "Administrador",
+        "profile_ids": ["6b14c0bd11d3716f00051376"],
+        "code": "USR-0001",
+        "updated_at": "2026-12-06T01:56:14.102000Z",
+        "created_at": "2026-12-06T01:56:14.102000Z",
+        "id": "6b14c0be11d3716f00051377"
     },
-    "sections": ["productos", "usuarios", "perfiles"]
+    "sections": ["productos", "usuarios", "perfiles", "bitacora"]
 }
 ```
 
@@ -305,7 +337,363 @@ Revoca **solo el token actual**: lo elimina de `personal_access_tokens`. Los tok
 }
 ```
 
-> Las respuestas 401, 422 y 429 son las reales de la API (probadas en Postman). Las 200 son representativas (los `id` y el token cambian en cada instalación).
+---
+
+### Productos
+
+Requieren `Authorization: Bearer <token>` y la sección **`productos`**. Errores comunes a todos: **401** sin token y **403** sin la sección (ver [Convenciones](#convenciones-de-la-api)).
+
+**Validaciones** (`ProductRequest`, en alta y edición):
+
+| Campo | Reglas |
+|---|---|
+| `name` | requerido, texto, máx. 150 |
+| `brand` | requerido, texto, máx. 100 |
+| `price` | requerido, numérico, de 0 a 999.99, máx. 2 decimales |
+
+> "Precio máximo 3 dígitos" del PDF se interpreta como **3 dígitos en la parte entera** (hasta 999.99).
+
+#### `GET /products`
+
+Lista todos los productos, del más reciente al más antiguo.
+
+**200 OK**
+```json
+{
+    "data": [
+        {
+            "id": "6751f0c2a1b2c3d4e5f60010",
+            "code": "PRD-0001",
+            "name": "Sketchbook A5 papel marfil",
+            "brand": "Canson",
+            "price": 189,
+            "created_at": "05/12/2026 18:30"
+        }
+    ]
+}
+```
+
+#### `POST /products`
+
+Crea un producto. `code` y `created_at` se generan solos. Registra un `created` en la bitácora.
+
+**Request**
+```json
+{
+    "name": "Lápiz de grafito 2B",
+    "brand": "Faber-Castell",
+    "price": 25.50
+}
+```
+
+**201 Created**
+```json
+{
+    "data": {
+        "id": "6751f0c2a1b2c3d4e5f60020",
+        "code": "PRD-0007",
+        "name": "Lápiz de grafito 2B",
+        "brand": "Faber-Castell",
+        "price": 25.5,
+        "created_at": "05/12/2026 19:05"
+    }
+}
+```
+
+**422**: body vacío.
+```json
+{
+    "message": "The name field is required. (and 2 more errors)",
+    "errors": {
+        "name": ["The name field is required."],
+        "brand": ["The brand field is required."],
+        "price": ["The price field is required."]
+    }
+}
+```
+
+**422**: precio de 1000 o más.
+```json
+{
+    "message": "El precio debe tener máximo 3 dígitos.",
+    "errors": {
+        "price": ["El precio debe tener máximo 3 dígitos."]
+    }
+}
+```
+
+**422**: más de 2 decimales (`12.345`).
+```json
+{
+    "message": "The price field must have 0-2 decimal places.",
+    "errors": {
+        "price": ["The price field must have 0-2 decimal places."]
+    }
+}
+```
+
+**422**: precio no numérico (`"abc"`).
+```json
+{
+    "message": "The price field must be a number. (and 1 more error)",
+    "errors": {
+        "price": [
+            "The price field must be a number.",
+            "The price field must have 0-2 decimal places."
+        ]
+    }
+}
+```
+
+#### `GET /products/{id}`
+
+Detalle de un producto. **200** con `{"data": {...}}`, igual que en el alta.
+
+**404 Not Found**
+```json
+{
+    "message": "No query results for model [App\\Models\\Product] 6751f0c2a1b2c3d4e5f60099"
+}
+```
+
+#### `PUT /products/{id}`
+
+Actualiza nombre, marca y precio. Se envían **los tres campos**, con las mismas validaciones del alta. Registra un `updated` en la bitácora con el estado anterior y el nuevo.
+
+**Request**
+```json
+{
+    "name": "Lápiz de grafito 2B",
+    "brand": "Faber-Castell",
+    "price": 29.90
+}
+```
+
+**200 OK**: `{"data": {...}}` con el producto actualizado. **404** si no existe. **422** con los mismos errores del alta.
+
+#### `DELETE /products/{id}`
+
+Elimina el producto. Registra un `deleted` en la bitácora con su último estado.
+
+**200 OK**
+```json
+{
+    "message": "Producto eliminado."
+}
+```
+
+**404** si no existe.
+
+---
+
+### Perfiles
+
+Requieren token y la sección **`perfiles`**.
+
+**Validaciones** (`ProfileRequest`):
+
+| Campo | Reglas |
+|---|---|
+| `name` | requerido, texto, máx. 100, **único** (al editar se ignora el propio perfil) |
+| `sections` | requerido, arreglo con al menos 1 elemento |
+| `sections.*` | clave de una sección existente (ver [`GET /sections`](#get-sections)) |
+
+En la respuesta, `sections` trae la clave **y el nombre** de cada sección, listas para mostrarse en el modal de detalle.
+
+#### `GET /profiles`
+
+**200 OK**
+```json
+{
+    "data": [
+        {
+            "id": "6751f0c2a1b2c3d4e5f60001",
+            "code": "PRF-0001",
+            "name": "Administrador",
+            "sections": [
+                { "key": "productos", "name": "Productos" },
+                { "key": "usuarios", "name": "Usuarios" },
+                { "key": "perfiles", "name": "Perfiles" },
+                { "key": "bitacora", "name": "Bitácora" }
+            ],
+            "created_at": "05/12/2026 18:30"
+        }
+    ]
+}
+```
+
+#### `POST /profiles`
+
+**Request**
+```json
+{
+    "name": "Almacén",
+    "sections": ["productos"]
+}
+```
+
+**201 Created**
+```json
+{
+    "data": {
+        "id": "6751f0c2a1b2c3d4e5f60030",
+        "code": "PRF-0002",
+        "name": "Almacén",
+        "sections": [
+            { "key": "productos", "name": "Productos" }
+        ],
+        "created_at": "05/12/2026 19:10"
+    }
+}
+```
+
+**422**: body vacío.
+```json
+{
+    "message": "The name field is required. (and 1 more error)",
+    "errors": {
+        "name": ["The name field is required."],
+        "sections": ["The sections field is required."]
+    }
+}
+```
+
+**422**: nombre repetido.
+```json
+{
+    "message": "The name has already been taken.",
+    "errors": {
+        "name": ["The name has already been taken."]
+    }
+}
+```
+
+**422**: sección inexistente (`"sections": ["ventas"]`).
+```json
+{
+    "message": "The selected sections.0 is invalid.",
+    "errors": {
+        "sections.0": ["The selected sections.0 is invalid."]
+    }
+}
+```
+
+**422**: arreglo vacío (`"sections": []`). Un arreglo vacío cuenta como campo faltante.
+```json
+{
+    "message": "The sections field is required.",
+    "errors": {
+        "sections": ["The sections field is required."]
+    }
+}
+```
+
+#### `GET /profiles/{id}`
+
+Detalle para el modal: código, nombre, fecha de creación y secciones relacionadas. **200** con `{"data": {...}}`, igual que en el alta. **404** si no existe.
+
+#### `PUT /profiles/{id}`
+
+Actualiza nombre y secciones, con las mismas validaciones del alta. **200** con `{"data": {...}}`. Registra un `updated` en la bitácora.
+
+#### `DELETE /profiles/{id}`
+
+Elimina el perfil **solo si ningún usuario lo tiene asignado**.
+
+**200 OK**
+```json
+{
+    "message": "Perfil eliminado."
+}
+```
+
+**409 Conflict**: hay usuarios con ese perfil.
+```json
+{
+    "message": "No se puede eliminar: hay usuarios con este perfil."
+}
+```
+
+---
+
+### Secciones
+
+#### `GET /sections`
+
+Catálogo de secciones para el formulario de perfiles, ordenado por nombre. Requiere token y la sección **`perfiles`**, porque solo se usa al administrar perfiles.
+
+**200 OK**
+```json
+{
+    "data": [
+        { "key": "bitacora", "name": "Bitácora", "id": "6751f0c2a1b2c3d4e5f60043" },
+        { "key": "perfiles", "name": "Perfiles", "id": "6751f0c2a1b2c3d4e5f60042" },
+        { "key": "productos", "name": "Productos", "id": "6751f0c2a1b2c3d4e5f60040" },
+        { "key": "usuarios", "name": "Usuarios", "id": "6751f0c2a1b2c3d4e5f60041" }
+    ]
+}
+```
+
+---
+
+### Bitácora
+
+#### `GET /audit-logs`
+
+Lista los cambios registrados, del más reciente al más antiguo, **paginados de 50 en 50**. Requiere token y la sección **`bitacora`**.
+
+**Query params opcionales:**
+
+| Parámetro | Ejemplo | Descripción |
+|---|---|---|
+| `model` | `Product` | `Product`, `Profile` o `User` |
+| `model_id` | `6751f0c2a1b2c3d4e5f60020` | id del documento |
+| `page` | `2` | página |
+
+Ejemplo: `GET /audit-logs?model=Product&model_id=6751f0c2a1b2c3d4e5f60020`
+
+**200 OK**
+```json
+{
+    "data": [
+        {
+            "id": "6751f0c2a1b2c3d4e5f60050",
+            "model": "Product",
+            "model_id": "6751f0c2a1b2c3d4e5f60020",
+            "model_code": "PRD-0007",
+            "action": "updated",
+            "changed_fields": ["price"],
+            "before": { "code": "PRD-0007", "name": "Lápiz de grafito 2B", "brand": "Faber-Castell", "price": 25.5 },
+            "after": { "code": "PRD-0007", "name": "Lápiz de grafito 2B", "brand": "Faber-Castell", "price": 29.9 },
+            "user": "Administrador",
+            "created_at": "05/12/2026 19:20"
+        }
+    ],
+    "links": {
+        "first": "http://127.0.0.1:8000/api/audit-logs?page=1",
+        "last": "http://127.0.0.1:8000/api/audit-logs?page=1",
+        "prev": null,
+        "next": null
+    },
+    "meta": {
+        "current_page": 1,
+        "from": 1,
+        "last_page": 1,
+        "path": "http://127.0.0.1:8000/api/audit-logs",
+        "per_page": 50,
+        "to": 1,
+        "total": 1
+    }
+}
+```
+
+| `action` | `before` | `after` |
+|---|---|---|
+| `created` | `null` | documento creado |
+| `updated` | estado anterior | estado nuevo (solo si cambió algo además de `updated_at`) |
+| `deleted` | último estado | `null` |
+
+La contraseña y el `remember_token` nunca se guardan. Si la contraseña cambia, `after.password` vale `"[actualizada]"`.
 
 ---
 
@@ -325,6 +713,8 @@ Archivos en [`../docs/postman/`](../docs/postman/):
 |---|---|
 | `base_url` | `http://127.0.0.1:8000/api` |
 | `token` | *(se llena al hacer login)* |
+| `product_id` | *(se llena al crear un producto)* |
+| `profile_id` | *(se llena al crear un perfil)* |
 
 ---
 

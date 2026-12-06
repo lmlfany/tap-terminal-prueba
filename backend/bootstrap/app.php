@@ -16,10 +16,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'section' => \App\Http\Middleware\EnsureSectionAccess::class,
         ]);
 
-        // API sin rutas web: no redirigir a "login", responder siempre 401 JSON.
+        // Responde siempre 401 JSON debido a que aun no hay login en el front
         $middleware->redirectGuestsTo(fn () => null);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         $exceptions->shouldRenderJsonWhen(fn ($request) => $request->is('api/*'));
     })->create();
-    
+

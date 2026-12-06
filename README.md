@@ -2,7 +2,7 @@
 
 Sistema de administración de **productos, usuarios y perfiles** con control de acceso por secciones, bitácora de cambios y exportación a PDF/Excel.
 
-> Estado actual: **backend base listo** (Laravel + MongoDB + Sanctum, login/logout, seeder y middleware de permisos). El resto de los módulos y el frontend están en desarrollo (ver [Checklist](#checklist-del-pdf)).
+> Estado actual: backend con **autenticación, permisos por sección, productos, perfiles y bitácora**. Faltan usuarios, exportaciones, recuperación de contraseña y el frontend (ver [Checklist](#checklist-del-pdf)).
 
 ## Documentación
 
@@ -41,11 +41,11 @@ README.md
 |---|---|
 | `users` | Usuarios del sistema; guarda sus perfiles en `profile_ids` |
 | `profiles` | Perfiles; guarda sus secciones en `sections` |
-| `sections` | Catálogo de secciones (`productos`, `usuarios`, `perfiles`) |
+| `sections` | Catálogo de secciones (`productos`, `usuarios`, `perfiles`, `bitacora`) |
+| `products` | Productos (nombre, marca, precio) |
+| `audit_logs` | Bitácora: estado anterior y nuevo de cada cambio |
 | `counters` | Consecutivos para los códigos legibles |
 | `personal_access_tokens` | Tokens de Sanctum |
-| `products` | Productos *(pendiente)* |
-| `audit_logs` | Bitácora *(pendiente)* |
 
 ### Ejemplos de documentos
 
@@ -69,8 +69,38 @@ README.md
   "_id": ObjectId("6751f0c2a1b2c3d4e5f60001"),
   "code": "PRF-0001",
   "name": "Administrador",
-  "sections": ["productos", "usuarios", "perfiles"],
+  "sections": ["productos", "usuarios", "perfiles", "bitacora"],
   "created_at": ISODate("2026-12-05T18:30:00Z")
+}
+```
+
+**products**
+```json
+{
+  "_id": ObjectId("6751f0c2a1b2c3d4e5f60010"),
+  "code": "PRD-0001",
+  "name": "Sketchbook A5 papel marfil",
+  "brand": "Canson",
+  "price": 189.0,
+  "created_at": ISODate("2026-12-05T18:30:00Z"),
+  "updated_at": ISODate("2026-12-05T18:30:00Z")
+}
+```
+
+**audit_logs**
+```json
+{
+  "_id": ObjectId("6751f0c2a1b2c3d4e5f60050"),
+  "model": "Product",
+  "model_id": "6751f0c2a1b2c3d4e5f60010",
+  "model_code": "PRD-0001",
+  "action": "updated",
+  "changed_fields": ["price"],
+  "before": { "name": "Sketchbook A5 papel marfil", "brand": "Canson", "price": 189.0 },
+  "after":  { "name": "Sketchbook A5 papel marfil", "brand": "Canson", "price": 199.0 },
+  "user_id": "6751f0c2a1b2c3d4e5f60002",
+  "user_name": "Administrador",
+  "created_at": ISODate("2026-12-05T19:20:00Z")
 }
 ```
 
@@ -109,19 +139,23 @@ Usuarios, perfiles y productos reciben un código legible (`USR-0001`, `PRF-0001
 
 ## Bitácora
 
-*Pendiente (paso 6).* Diseño previsto: un **Observer** en los eventos `updated` y `deleted` guardará en `audit_logs` el estado anterior y el actual del documento, para poder compararlos:
+Cada alta, cambio o baja de **productos, perfiles y usuarios** queda registrada en `audit_logs` con el estado **anterior** (`before`) y el **actual** (`after`), para poder compararlos.
 
-```json
-{
-  "model": "Product",
-  "model_id": "...",
-  "action": "updated",
-  "before": { "price": 100 },
-  "after": { "price": 120 },
-  "user_id": "...",
-  "created_at": ISODate("...")
-}
-```
+**Cómo funciona:**
+
+1. Los modelos usan el trait **`Auditable`**, que se engancha a los eventos de Eloquent `created`, `updated` y `deleted`.
+2. En `updated`, `getOriginal()` todavía tiene los valores de antes de guardar y `getAttributes()` los nuevos. Se guardan los dos, junto con `changed_fields` (los campos que cambiaron).
+3. Si lo único que cambió fue `updated_at`, no se registra nada.
+4. Se guarda quién hizo el cambio: `user_id` y `user_name`, del usuario del token. Desde el seeder o la consola queda en `null`.
+5. **La contraseña y el `remember_token` nunca se guardan.** Si la contraseña cambia, `after.password` queda como `"[actualizada]"`, sin el hash.
+
+| `action` | `before` | `after` |
+|---|---|---|
+| `created` | `null` | documento creado |
+| `updated` | estado anterior | estado nuevo |
+| `deleted` | último estado | `null` |
+
+Se consulta con `GET /api/audit-logs`, con filtros por `model` y `model_id` y paginación ([detalle](backend/README.md#get-audit-logs)). Solo pueden verla los perfiles con la sección `bitacora`.
 
 ---
 
@@ -133,10 +167,11 @@ Usuarios, perfiles y productos reciben un código legible (`USR-0001`, `PRF-0001
 - [ ] Recuperación de contraseña (correo con contraseña temporal)
 
 ### Productos
-- [ ] Listado (Código, Nombre, Precio, Fecha `DD/MM/YYYY HH:MM`)
-- [ ] Acciones: Editar, Eliminar, Ver
+- [x] Listado (Código, Nombre, Precio, Fecha `DD/MM/YYYY HH:MM`) *(backend)*
+- [x] Acciones: Editar, Eliminar, Ver *(backend)*
 - [ ] Descarga PDF y Excel
-- [ ] Alta con código autogenerado y validaciones
+- [x] Alta con código autogenerado y validaciones *(backend)*
+- [ ] Pantallas *(frontend)*
 
 ### Usuarios
 - [ ] Listado (Código, Usuario, Nombre, Fecha)
@@ -145,16 +180,17 @@ Usuarios, perfiles y productos reciben un código legible (`USR-0001`, `PRF-0001
 - [ ] Alta: foto, correo único, teléfono con código de país
 
 ### Perfiles
-- [ ] Listado (Código, Nombre, Fecha)
-- [ ] Acciones: Editar, Eliminar, Detalle en modal
+- [x] Listado (Código, Nombre, Fecha) *(backend)*
+- [x] Acciones: Editar, Eliminar, Detalle con secciones relacionadas *(backend)*
 - [ ] Descarga PDF y Excel
+- [ ] Pantallas con detalle en modal *(frontend)*
 
 ### Consideraciones adicionales
 - [x] Accesos por sección: middleware en backend
 - [ ] Accesos por sección: guards y menú en frontend
 - [x] Contraseñas hasheadas (cast `hashed` → bcrypt)
-- [x] Validación con FormRequest *(login)*
-- [ ] Bitácora (Observer → `audit_logs`)
+- [x] Validación con FormRequest *(login, productos, perfiles)*
+- [x] Bitácora (trait `Auditable` → `audit_logs`) *(backend)*
 
 ---
 
@@ -174,4 +210,12 @@ Usuarios, perfiles y productos reciben un código legible (`USR-0001`, `PRF-0001
 | Sin redirección para usuarios no autenticados (`redirectGuestsTo`) | Es una API sin rutas web: siempre responde 401 en JSON en lugar de intentar redirigir a una página de login (que daba 500). |
 | Errores en JSON para `api/*` | Respuestas de error consistentes (401, 403, 404, 422, 500) para el frontend. |
 | El login responde el mismo mensaje si el correo no existe o si la contraseña es incorrecta | No revela qué correos están registrados. |
+| **Precio "máximo 3 dígitos"** = hasta `999.99` (3 enteros, 2 decimales) | El PDF no aclara si cuentan los decimales. Esta es la interpretación más útil para precios; el mensaje de error dice "máximo 3 dígitos". |
+| **Bitácora con un trait (`Auditable`)** en lugar de un Observer por modelo | La lógica es la misma para todos los modelos; con el trait basta agregar `use Auditable` a cada uno. |
+| La bitácora guarda **`user_name`** además de `user_id` | Desnormalización intencional: el registro sigue siendo legible aunque el usuario se borre o cambie de nombre, y no hace falta consultar `users` al listar. |
+| La bitácora **excluye la contraseña** | Nunca se guarda un hash en otra colección; solo se indica que cambió. |
+| **No se puede borrar un perfil con usuarios asignados** (409 Conflict) | Evita usuarios con `profile_ids` que apuntan a perfiles inexistentes; sin llaves foráneas, la integridad se valida en el código. |
+| Nombre de perfil **único** | Evita perfiles duplicados que confundan al asignarlos a usuarios. |
+| Sección `bitacora` con su propio permiso | La bitácora muestra datos de todos los módulos; se controla quién puede verla. |
+| `GET /sections` protegida con `section:perfiles` | Solo se usa al crear o editar perfiles. |
 | **`APP_DEBUG=false`** por defecto en `.env.example` | Con `true`, los errores exponen la clase de la excepción, rutas del servidor y el `trace`. Solo se activa en local para depurar. |

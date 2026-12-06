@@ -4,10 +4,11 @@ namespace App\Models;
 
 use App\Models\Concerns\HasAutoCode;
 use MongoDB\Laravel\Eloquent\Model;
+use App\Models\Concerns\Auditable;
 
 class Profile extends Model
 {
-    use HasAutoCode;
+    use HasAutoCode, Auditable;
 
     public const CODE_PREFIX = 'PRF';
 
