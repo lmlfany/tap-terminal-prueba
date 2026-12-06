@@ -2,22 +2,37 @@
 
 namespace Database\Seeders;
 
+use App\Models\Profile;
+use App\Models\Section;
 use App\Models\User;
-// use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // User::factory(10)->create();
+        $sections = [
+            ['key' => 'productos', 'name' => 'Productos'],
+            ['key' => 'usuarios', 'name' => 'Usuarios'],
+            ['key' => 'perfiles', 'name' => 'Perfiles'],
+        ];
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        foreach ($sections as $s) {
+            Section::firstOrCreate(['key' => $s['key']], $s);
+        }
+
+        $admin = Profile::firstOrCreate(
+            ['name' => 'Administrador'],
+            ['sections' => array_column($sections, 'key')]
+        );
+
+        User::firstOrCreate(
+            ['email' => 'admin@tapterminal.test'],
+            [
+                'name' => 'Administrador',
+                'password' => 'Admin123*',
+                'profile_ids' => [$admin->id],
+            ]
+        );
     }
 }

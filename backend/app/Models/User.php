@@ -2,15 +2,17 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Models\Concerns\HasAutoCode;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
+use MongoDB\Laravel\Auth\User as Authenticatable;
 
 class User extends Authenticatable
 {
-    use HasApiTokens, HasFactory, Notifiable;
+    use HasApiTokens, HasFactory, Notifiable, HasAutoCode;
+
+    public const CODE_PREFIX = 'USR';
 
     protected $connection = 'mongodb';
     protected $table = 'users';
@@ -20,9 +22,7 @@ class User extends Authenticatable
      * @var array<int, string>
      */
     protected $fillable = [
-        'name',
-        'email',
-        'password',
+        'code', 'name', 'email', 'password', 'phone', 'photo', 'profile_ids',
     ];
 
     /**
@@ -46,5 +46,16 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+    /** Perfiles asignados al usuario. */
+    public function profiles()
+    {
+        return Profile::whereIn('_id', $this->profile_ids ?? [])->get();
+    }
+
+    /** Claves de sección a las que el usuario tiene acceso. */
+    public function sectionKeys(): array
+    {
+        return $this->profiles()->pluck('sections')->flatten()->unique()->values()->all();
     }
 }
