@@ -6,7 +6,7 @@ use App\Models\Profile;
 use App\Models\Section;
 use App\Models\User;
 use Illuminate\Database\Seeder;
-
+use App\Models\Product;
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
@@ -34,5 +34,12 @@ class DatabaseSeeder extends Seeder
                 'profile_ids' => [$admin->id],
             ]
         );
+        foreach ([
+            ['name' => 'Casco de seguridad', 'brand' => 'Truper', 'price' => 249.90],
+            ['name' => 'Chaleco reflejante', 'brand' => 'Surtek', 'price' => 159.00],
+            ['name' => 'Guantes de carga', 'brand' => 'Urrea', 'price' => 89.50],
+        ] as $p) {
+            Product::firstOrCreate(['name' => $p['name']], $p);
+        }
     }
 }
