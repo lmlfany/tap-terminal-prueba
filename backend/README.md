@@ -86,6 +86,7 @@ Archivo `.env` (se parte de `.env.example`; **nunca se sube al repo**).
 | Variable | Ejemplo | Descripción |
 |---|---|---|
 | `APP_URL` | `http://127.0.0.1:8000` | Base de las URLs públicas. **Debe incluir el puerto** de `php artisan serve`; si no, `photo_url` apunta a una dirección incorrecta. |
+| `FRONTEND_URL` | `http://localhost:4200` | URL del frontend. La usa el botón **Iniciar sesión** de los correos (`FRONTEND_URL/login`). |
 | `APP_DEBUG` | `false` | En `true` los errores incluyen `exception`, rutas y `trace`. Solo para desarrollo local. |
 | `APP_LOCALE` | `es` | Idioma de los mensajes de validación y error |
 | `SANCTUM_EXPIRATION` | `480` | Minutos de vida de cada token desde que se emite (480 = 8 horas). Al vencer, la API responde 401 y hay que volver a iniciar sesión. `0` desactiva la expiración. |
@@ -96,13 +97,33 @@ Archivo `.env` (se parte de `.env.example`; **nunca se sube al repo**).
 | `CACHE_STORE` | `file` | Caché en archivos (incluye el *rate limit* del login) |
 | `QUEUE_CONNECTION` | `sync` | Sin colas por ahora |
 | `MAIL_MAILER` | `smtp` | Envío de correos (credenciales de usuarios nuevos y recuperación de contraseña) |
-| `MAIL_HOST` | `sandbox.smtp.mailtrap.io` | SMTP del **Email Sandbox** de Mailtrap: atrapa los correos en una bandeja de pruebas |
-| `MAIL_PORT` | `2525` | Puerto SMTP de Mailtrap |
-| `MAIL_USERNAME` / `MAIL_PASSWORD` | `<usuario-mailtrap>` | En Mailtrap: **Email Testing → Inbox → Integration → SMTP**. Nunca se suben al repo. |
+| `MAIL_HOST` | `smtp.gmail.com` | SMTP de envío real (ver [Correo](#correo-envío-real-o-sandbox)) |
+| `MAIL_PORT` | `587` | STARTTLS |
+| `MAIL_USERNAME` / `MAIL_PASSWORD` | `<cuenta>@gmail.com` / `<contrasena-de-aplicacion>` | Cuenta de Gmail y su **contraseña de aplicación** (no la contraseña normal). Nunca se suben al repo. |
 | `MAIL_ENCRYPTION` | `tls` | Cifrado de la conexión SMTP |
-| `MAIL_FROM_ADDRESS` | `"no-reply@tapterminal.test"` | Remitente de los correos |
+| `MAIL_FROM_ADDRESS` | `"<cuenta>@gmail.com"` | Remitente. Debe ser la misma cuenta de `MAIL_USERNAME`: Gmail reescribe el remitente si no coincide |
 
 > No uses `MAIL_MAILER=log`: escribe el correo completo, con la contraseña en texto plano, en `storage/logs/laravel.log`.
+
+### Correo: envío real o sandbox
+
+Los correos (credenciales al crear un usuario y contraseña temporal al recuperarla) usan SMTP. Hay dos opciones; solo cambia el bloque `MAIL_*` del `.env`:
+
+| Opción | ¿A dónde llega? | Configuración |
+|---|---|---|
+| **Gmail** (envío real, la usada en el proyecto) | Al buzón real del destinatario | 1. Usa una cuenta de Gmail **dedicada** al proyecto. 2. Activa la verificación en 2 pasos. 3. Crea una contraseña de aplicación en `myaccount.google.com/apppasswords` y pégala sin espacios en `MAIL_PASSWORD`. Límite aproximado: 500 correos al día. |
+| **Mailtrap Email Sandbox** | A tu bandeja de pruebas de Mailtrap, nunca al destinatario | `MAIL_HOST=sandbox.smtp.mailtrap.io`, `MAIL_PORT=2525` y el usuario y contraseña de **Email Testing → Inbox → Integration → SMTP** (bloque comentado en `.env.example`). |
+
+Después de cambiar el `.env`: `php artisan config:clear` y reinicia `php artisan serve`.
+
+> Las credenciales SMTP viven solo en el `.env` de cada quien: quien clone el repo necesita las suyas (de Gmail o de Mailtrap).
+
+| Error en `storage/logs/laravel.log` | Causa |
+|---|---|
+| `535 Username and Password not accepted` | Se usó la contraseña normal en lugar de la de aplicación, o se copió con espacios |
+| `certificate verify failed` | Certificados de PHP en Windows: ver [Certificados SSL](#certificados-ssl-de-php-en-windows-correo-smtp) |
+
+**Plantilla:** `resources/views/emails/user-credentials.blade.php`, una sola vista para el alta y la recuperación (`$isReset`). Usa los colores de la app (fondo `#F4F4EF`, tarjeta blanca, amarillo `#F5E33D`), tablas y estilos en línea, porque Gmail y Outlook ignoran casi todo el CSS externo. Incluye un botón **Iniciar sesión** hacia `FRONTEND_URL/login` y un aviso de seguridad distinto en cada caso.
 
 ---
 
@@ -184,7 +205,7 @@ app/
     Resources/                           -> formato de salida (fechas d/m/Y H:i)
       ProductResource.php · ProfileResource.php · UserResource.php · AuditLogResource.php
   Exports/TableExport.php                -> Excel genérico (encabezados + filas)
-  Mail/UserCredentialsMail.php           -> correo con usuario y contraseña (alta y recuperación)
+  Mail/UserCredentialsMail.php           -> correo con usuario y contraseña (alta y recuperación); pasa loginUrl a la vista
   Models/
     Concerns/
       HasAutoCode.php                    -> asigna el código (PRD-0001...) en "creating"
@@ -870,7 +891,7 @@ En la edición cada regla lleva `sometimes`: si el campo no viene, no se valida 
 
 Antes de validar, el correo se pasa a minúsculas y al teléfono se le quitan espacios y guiones (`+52 55 1234-5678` → `+525512345678`).
 
-**Contraseña:** no se envía. La API genera una aleatoria (`Str::password(12)`), la guarda con bcrypt (cast `hashed`) y la manda por correo con `UserCredentialsMail`. El correo llega a la bandeja de Mailtrap. **Nunca viene en la respuesta.**
+**Contraseña:** no se envía. La API genera una aleatoria (`Str::password(12)`), la guarda con bcrypt (cast `hashed`) y la manda por correo con `UserCredentialsMail` (ver [Correo](#correo-envío-real-o-sandbox)). **Nunca viene en la respuesta.**
 
 **Foto:** se guarda en `storage/app/public/users/` con nombre aleatorio. La respuesta trae `photo_url` (`APP_URL/storage/users/...`). Requiere `php artisan storage:link`.
 
@@ -1191,7 +1212,7 @@ Archivos en [`../docs/postman/`](../docs/postman/):
 | `profile_id` | *(se llena al crear un perfil)* |
 | `user_id` | *(se llena al crear un usuario)* |
 
-> **Auth → Recuperar contraseña** es pública (sin token). El correo llega a tu bandeja del **Email Sandbox** de Mailtrap.
+> **Auth → Recuperar contraseña** es pública (sin token). El correo llega al buzón real del usuario con Gmail SMTP, o a tu bandeja de Mailtrap si usas el sandbox.
 
 > **Exportaciones:** usa **Send and Download** para guardar el PDF o el Excel. El request **Exportar productos (formato inválido)** muestra el 404.
 

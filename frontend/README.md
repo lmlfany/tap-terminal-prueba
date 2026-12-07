@@ -99,7 +99,8 @@ src/
         search.ts                       -> matchesSearch(): búsqueda sin acentos ni mayúsculas
         sort.ts                         -> TableSort (orden por columna) y dateValue()
     features/                           -> una carpeta por módulo
-      auth/login/                       -> pantalla de login
+      auth/auth-layout/                 -> <app-auth-layout>: panel amarillo de marca + tarjeta del formulario (login y recuperación)
+      auth/login/                       -> pantalla de login (sus estilos los comparte forgot-password)
       auth/forgot-password/             -> recuperación de contraseña
       home/                             -> panel de inicio
       account/account-dialog/           -> "Mi cuenta": datos, foto y contraseña del usuario logueado
@@ -307,8 +308,8 @@ this.alert.showAlert({
 
 | Pantalla | Estado |
 |---|---|
-| Login | ✅ Formulario reactivo con validación de correo y mensaje de error del backend |
-| Recuperar contraseña | ✅ Pide el correo, muestra el 422 en el campo y el mensaje de éxito |
+| Login | ✅ Layout de dos columnas (`<app-auth-layout>`: panel de marca a la izquierda, se oculta en menos de 900 px), formulario reactivo con `.field`/`.input`, validación de correo y mensaje de error del backend |
+| Recuperar contraseña | ✅ Mismo layout que el login; pide el correo, muestra el 422 en el campo y el mensaje de éxito |
 | Layout (Shell) | ✅ Menú por permisos, encabezado con título por ruta, tarjeta del usuario (foto, nombre, perfiles) que abre Mi cuenta, cerrar sesión |
 | Mi cuenta | ✅ Edita nombre, teléfono y foto; cambia la contraseña con la actual y confirmación |
 | Productos | ✅ Tarjeta de total, buscador, tabla (código, nombre, precio, fecha) con orden por columna y paginación, Ver / Editar / Eliminar en modal, alta, descarga PDF y Excel |
