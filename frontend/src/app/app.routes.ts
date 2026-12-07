@@ -23,15 +23,14 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/products/products-list/products-list.component').then((m) => m.ProductsListComponent),
       },
-      // aquí irán usuarios, perfiles y bitácora con sectionGuard
+      {
+        path: 'perfiles',
+        canActivate: [sectionGuard],
+        data: { section: 'perfiles' },
+        loadComponent: () =>
+          import('./features/profiles/profiles-list/profiles-list.component').then((m) => m.ProfilesListComponent),
+      },
     ],
-  },
-  {
-    path: 'perfiles',
-    canActivate: [sectionGuard],
-    data: { section: 'perfiles' },
-    loadComponent: () =>
-      import('./features/profiles/profiles-list/profiles-list.component').then((m) => m.ProfilesListComponent),
   },
   { path: '**', redirectTo: '' },
 ];
