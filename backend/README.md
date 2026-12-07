@@ -186,7 +186,7 @@ app/
   Models/
     Concerns/
       HasAutoCode.php                    -> asigna el código (PRD-0001...) en "creating"
-      Auditable.php                      -> registra created/updated/deleted en audit_logs
+      Auditable.php                      -> registra created/updated/deleted (y password_reset) en audit_logs
     User.php                             -> hereda de MongoDB\Laravel\Auth\User
     Product.php · Profile.php · Section.php
     AuditLog.php                         -> registro de la bitácora
@@ -362,8 +362,6 @@ Body vacío (cuando hay varios errores, `message` muestra el primero y cuántos 
     "message": "Demasiados intentos. Espera un momento e inténtalo de nuevo."
 }
 ```
-> Con `APP_DEBUG=true` (desarrollo), esta y otras respuestas de error incluyen además `exception`, `file`, `line` y `trace`.
-
 ---
 
 #### `GET /auth/me`
@@ -1126,7 +1124,7 @@ Descarga el listado completo de un módulo como archivo. `{format}` acepta `pdf`
 **Errores** (en JSON): **401** sin token, **403** sin la sección del módulo, **404** formato no soportado.
 ```json
 {
-    "message": "The route api/products/export/word could not be found."
+    "message": "Recurso no encontrado."
 }
 ```
 
@@ -1174,7 +1172,7 @@ Archivos en [`../docs/postman/`](../docs/postman/):
 
 > **Exportaciones:** usa **Send and Download** para guardar el PDF o el Excel. El request **Exportar productos (formato inválido)** muestra el 404.
 
-> **Crear usuario** y **Cambiar foto de usuario** usan `form-data`: en el campo `photo` selecciona una imagen de tu equipo (Postman no guarda el archivo en la colección). No agregues `Content-Type` a mano.
+> **Crear usuario**, **Cambiar foto de usuario** y **Mi cuenta: cambiar foto** usan `form-data`: en el campo `photo` selecciona una imagen de tu equipo (Postman no guarda el archivo en la colección). No agregues `Content-Type` a mano.
 
 ---
 

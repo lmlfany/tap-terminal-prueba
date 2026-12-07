@@ -18,7 +18,7 @@
     "item": [
         {
             "name": "Auth",
-            "description": "Inicio y cierre de sesión con tokens Bearer de Sanctum, y recuperación de contraseña por correo.",
+            "description": "Inicio y cierre de sesión con tokens Bearer de Sanctum, \"Mi cuenta\" (el usuario logueado edita sus datos, foto y contraseña) y recuperación de contraseña por correo.",
             "item": [
                 {
                     "name": "Login",
@@ -61,7 +61,7 @@
                                 "login"
                             ]
                         },
-                        "description": "Inicia sesión con correo y contraseña y devuelve un **token Bearer** (Sanctum), el usuario y las claves de sección a las que tiene acceso.\n\n**Autenticación:** no requiere (pública).\n\n**Validaciones (LoginRequest):**\n- `email`: requerido, formato de correo.\n- `password`: requerido, texto.\n\n**Límite:** 5 peticiones por minuto por IP (`throttle:5,1`; cuentan también las fallidas por validación o credenciales); al excederlo responde 429. Con `APP_DEBUG=true` el 429 incluye además `exception`, `file` y `trace`.\n\n**Expiración:** el token vence a los `SANCTUM_EXPIRATION` minutos (8 horas por defecto); después la API responde 401 y hay que volver a iniciar sesión.\n\n**Script de Tests:** guarda el token en la variable de entorno `token`.\n\n> Nota: los ejemplos de éxito son representativos; se reemplazarán por respuestas reales conforme se prueben.",
+                        "description": "Inicia sesión con correo y contraseña y devuelve un **token Bearer** (Sanctum), el usuario y las claves de sección a las que tiene acceso.\n\n**Autenticación:** no requiere (pública).\n\n**Validaciones (LoginRequest):**\n- `email`: requerido, formato de correo.\n- `password`: requerido, texto.\n\n**Límite:** 5 peticiones por minuto por IP (`throttle:5,1`; cuentan también las fallidas por validación o credenciales); al excederlo responde 429.\n\n**Expiración:** el token vence a los `SANCTUM_EXPIRATION` minutos (8 horas por defecto); después la API responde 401 y hay que volver a iniciar sesión.\n\n**Script de Tests:** guarda el token en la variable de entorno `token`.\n\n> Nota: los ejemplos de éxito son representativos; se reemplazarán por respuestas reales conforme se prueben.",
                         "body": {
                             "mode": "raw",
                             "raw": "{\n    \"email\": \"admin@tapterminal.test\",\n    \"password\": \"Admin123*\"\n}",
@@ -479,6 +479,652 @@
                     ]
                 },
                 {
+                    "name": "Mi cuenta: actualizar datos",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json",
+                                "type": "text"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"name\": \"Administrador General\",\n    \"phone\": \"+525512345678\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/auth/me",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "auth",
+                                "me"
+                            ]
+                        },
+                        "description": "Actualiza **los datos de la cuenta del usuario autenticado** (\"Mi perfil\"). Siempre actúa sobre el usuario del token: no recibe `id`.\n\n**Campos (todos opcionales, solo se cambian los enviados):**\n- `name`: texto, máx. 150.\n- `phone`: opcional, formato E.164 con código de país (ej. `+525512345678`). Se quitan espacios y guiones. Enviar `\"\"` o `null` lo borra.\n\n**No se aceptan** `email` ni `profile_ids`: si se envían se ignoran (no están en las reglas del `UpdateAccountRequest`). Así nadie puede cambiar su usuario de acceso ni subirse permisos.\n\nRegistra un `updated` en la bitácora.\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** ninguno (solo sesión).\n\n> Los ejemplos de respuesta son **representativos**; se reemplazarán por respuestas reales conforme se prueben."
+                    },
+                    "response": [
+                        {
+                            "name": "200 - Datos actualizados",
+                            "originalRequest": {
+                                "method": "PUT",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json",
+                                        "type": "text"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json",
+                                        "type": "text"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/auth/me",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "auth",
+                                        "me"
+                                    ]
+                                },
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"name\": \"Administrador General\",\n    \"phone\": \"+525512345678\"\n}",
+                                    "options": {
+                                        "raw": {
+                                            "language": "json"
+                                        }
+                                    }
+                                }
+                            },
+                            "status": "OK",
+                            "code": 200,
+                            "_postman_previewlanguage": "json",
+                            "header": [
+                                {
+                                    "key": "Content-Type",
+                                    "value": "application/json"
+                                }
+                            ],
+                            "cookie": [],
+                            "body": "{\n    \"data\": {\n        \"id\": \"6b14c0be11d3716f00051377\",\n        \"code\": \"USR-0001\",\n        \"email\": \"admin@tapterminal.test\",\n        \"name\": \"Administrador General\",\n        \"phone\": \"+525512345678\",\n        \"photo_url\": null,\n        \"profiles\": [\n            {\n                \"id\": \"6b14c0bd11d3716f00051376\",\n                \"code\": \"PRF-0001\",\n                \"name\": \"Administrador\"\n            }\n        ],\n        \"created_at\": \"06/12/2026 01:56\"\n    }\n}"
+                        },
+                        {
+                            "name": "422 - Teléfono sin código de país",
+                            "originalRequest": {
+                                "method": "PUT",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json",
+                                        "type": "text"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json",
+                                        "type": "text"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/auth/me",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "auth",
+                                        "me"
+                                    ]
+                                },
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"name\": \"Administrador General\",\n    \"phone\": \"+525512345678\"\n}",
+                                    "options": {
+                                        "raw": {
+                                            "language": "json"
+                                        }
+                                    }
+                                }
+                            },
+                            "status": "Unprocessable Content",
+                            "code": 422,
+                            "_postman_previewlanguage": "json",
+                            "header": [
+                                {
+                                    "key": "Content-Type",
+                                    "value": "application/json"
+                                }
+                            ],
+                            "cookie": [],
+                            "body": "{\n    \"message\": \"El teléfono debe incluir el código de país, por ejemplo +5215512345678.\",\n    \"errors\": {\n        \"phone\": [\n            \"El teléfono debe incluir el código de país, por ejemplo +5215512345678.\"\n        ]\n    }\n}"
+                        },
+                        {
+                            "name": "401 - Sin token",
+                            "originalRequest": {
+                                "method": "PUT",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json",
+                                        "type": "text"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json",
+                                        "type": "text"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/auth/me",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "auth",
+                                        "me"
+                                    ]
+                                },
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"name\": \"Administrador General\",\n    \"phone\": \"+525512345678\"\n}",
+                                    "options": {
+                                        "raw": {
+                                            "language": "json"
+                                        }
+                                    }
+                                }
+                            },
+                            "status": "Unauthorized",
+                            "code": 401,
+                            "_postman_previewlanguage": "json",
+                            "header": [
+                                {
+                                    "key": "Content-Type",
+                                    "value": "application/json"
+                                }
+                            ],
+                            "cookie": [],
+                            "body": "{\n    \"message\": \"No autenticado.\"\n}"
+                        }
+                    ]
+                },
+                {
+                    "name": "Mi cuenta: cambiar foto",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            }
+                        ],
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "photo",
+                                    "type": "file",
+                                    "src": [],
+                                    "description": "Obligatoria. Imagen jpg, jpeg, png o webp, máx. 2 MB. Reemplaza la foto anterior."
+                                }
+                            ]
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/auth/me/photo",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "auth",
+                                "me",
+                                "photo"
+                            ]
+                        },
+                        "description": "Cambia **la foto de perfil del usuario autenticado**. Body en `form-data` con un único campo `photo`. Es un endpoint aparte por la misma razón que `/users/{id}/photo`: PHP solo procesa archivos en `POST`.\n\nGuarda la nueva imagen, actualiza el usuario y después borra la anterior. Registra un `updated` en la bitácora.\n\n**Validaciones:** `photo` requerida; imagen `jpg`, `jpeg`, `png` o `webp`, máx. 2 MB (mismas reglas que el alta de usuarios).\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** ninguno (solo sesión).\n\n> En el campo `photo` selecciona una imagen de tu equipo. No agregues `Content-Type` a mano.\n\n> Los ejemplos de respuesta son **representativos**; se reemplazarán por respuestas reales conforme se prueben."
+                    },
+                    "response": [
+                        {
+                            "name": "200 - Foto actualizada",
+                            "originalRequest": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json",
+                                        "type": "text"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/auth/me/photo",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "auth",
+                                        "me",
+                                        "photo"
+                                    ]
+                                },
+                                "body": {
+                                    "mode": "formdata",
+                                    "formdata": [
+                                        {
+                                            "key": "photo",
+                                            "type": "file",
+                                            "src": [],
+                                            "description": "Obligatoria. Imagen jpg, jpeg, png o webp, máx. 2 MB. Reemplaza la foto anterior."
+                                        }
+                                    ]
+                                }
+                            },
+                            "status": "OK",
+                            "code": 200,
+                            "_postman_previewlanguage": "json",
+                            "header": [
+                                {
+                                    "key": "Content-Type",
+                                    "value": "application/json"
+                                }
+                            ],
+                            "cookie": [],
+                            "body": "{\n    \"data\": {\n        \"id\": \"6b14c0be11d3716f00051377\",\n        \"code\": \"USR-0001\",\n        \"email\": \"admin@tapterminal.test\",\n        \"name\": \"Administrador\",\n        \"phone\": \"+525512345678\",\n        \"photo_url\": \"http://127.0.0.1:8000/storage/users/Lm4pQ8wZ2xR7tY1uV6bN3cK9dF0gH5jS8aE2iO7q.png\",\n        \"profiles\": [\n            {\n                \"id\": \"6b14c0bd11d3716f00051376\",\n                \"code\": \"PRF-0001\",\n                \"name\": \"Administrador\"\n            }\n        ],\n        \"created_at\": \"06/12/2026 01:56\"\n    }\n}"
+                        },
+                        {
+                            "name": "422 - Foto faltante",
+                            "originalRequest": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json",
+                                        "type": "text"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/auth/me/photo",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "auth",
+                                        "me",
+                                        "photo"
+                                    ]
+                                },
+                                "body": {
+                                    "mode": "formdata",
+                                    "formdata": [
+                                        {
+                                            "key": "photo",
+                                            "type": "file",
+                                            "src": [],
+                                            "description": "Obligatoria. Imagen jpg, jpeg, png o webp, máx. 2 MB. Reemplaza la foto anterior."
+                                        }
+                                    ]
+                                }
+                            },
+                            "status": "Unprocessable Content",
+                            "code": 422,
+                            "_postman_previewlanguage": "json",
+                            "header": [
+                                {
+                                    "key": "Content-Type",
+                                    "value": "application/json"
+                                }
+                            ],
+                            "cookie": [],
+                            "body": "{\n    \"message\": \"La foto de perfil es obligatoria.\",\n    \"errors\": {\n        \"photo\": [\n            \"La foto de perfil es obligatoria.\"\n        ]\n    }\n}"
+                        },
+                        {
+                            "name": "401 - Sin token",
+                            "originalRequest": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json",
+                                        "type": "text"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/auth/me/photo",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "auth",
+                                        "me",
+                                        "photo"
+                                    ]
+                                },
+                                "body": {
+                                    "mode": "formdata",
+                                    "formdata": [
+                                        {
+                                            "key": "photo",
+                                            "type": "file",
+                                            "src": [],
+                                            "description": "Obligatoria. Imagen jpg, jpeg, png o webp, máx. 2 MB. Reemplaza la foto anterior."
+                                        }
+                                    ]
+                                }
+                            },
+                            "status": "Unauthorized",
+                            "code": 401,
+                            "_postman_previewlanguage": "json",
+                            "header": [
+                                {
+                                    "key": "Content-Type",
+                                    "value": "application/json"
+                                }
+                            ],
+                            "cookie": [],
+                            "body": "{\n    \"message\": \"No autenticado.\"\n}"
+                        }
+                    ]
+                },
+                {
+                    "name": "Mi cuenta: cambiar contraseña",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json",
+                                "type": "text"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"current_password\": \"Admin123*\",\n    \"password\": \"NuevaClave2026\",\n    \"password_confirmation\": \"NuevaClave2026\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/auth/me/password",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "auth",
+                                "me",
+                                "password"
+                            ]
+                        },
+                        "description": "Cambia **la contraseña del usuario autenticado**.\n\n**Validaciones (ChangePasswordRequest):**\n- `current_password`: requerida y debe coincidir con la contraseña actual.\n- `password`: requerida, mín. 8 caracteres con letras y números, distinta de la actual.\n- `password_confirmation`: debe coincidir con `password`.\n\n**Qué hace:** guarda la nueva contraseña hasheada (bcrypt, cast `hashed`) y **revoca los demás tokens** del usuario; el token con el que se hizo la petición sigue activo. En la bitácora queda un `updated` con `password: \"[actualizada]\"` (nunca el valor).\n\n**Límite:** 5 intentos por minuto (`throttle:5,1`) para evitar adivinar la contraseña actual.\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** ninguno (solo sesión).\n\n> Si pruebas con el admin del seeder, recuerda volver a poner `Admin123*` o el request de Login dejará de funcionar.\n\n> Los ejemplos de respuesta son **representativos**; se reemplazarán por respuestas reales conforme se prueben."
+                    },
+                    "response": [
+                        {
+                            "name": "200 - Contraseña actualizada",
+                            "originalRequest": {
+                                "method": "PUT",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json",
+                                        "type": "text"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json",
+                                        "type": "text"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/auth/me/password",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "auth",
+                                        "me",
+                                        "password"
+                                    ]
+                                },
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"current_password\": \"Admin123*\",\n    \"password\": \"NuevaClave2026\",\n    \"password_confirmation\": \"NuevaClave2026\"\n}",
+                                    "options": {
+                                        "raw": {
+                                            "language": "json"
+                                        }
+                                    }
+                                }
+                            },
+                            "status": "OK",
+                            "code": 200,
+                            "_postman_previewlanguage": "json",
+                            "header": [
+                                {
+                                    "key": "Content-Type",
+                                    "value": "application/json"
+                                }
+                            ],
+                            "cookie": [],
+                            "body": "{\n    \"message\": \"Contraseña actualizada.\"\n}"
+                        },
+                        {
+                            "name": "422 - Contraseña actual incorrecta",
+                            "originalRequest": {
+                                "method": "PUT",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json",
+                                        "type": "text"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json",
+                                        "type": "text"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/auth/me/password",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "auth",
+                                        "me",
+                                        "password"
+                                    ]
+                                },
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"current_password\": \"Admin123*\",\n    \"password\": \"NuevaClave2026\",\n    \"password_confirmation\": \"NuevaClave2026\"\n}",
+                                    "options": {
+                                        "raw": {
+                                            "language": "json"
+                                        }
+                                    }
+                                }
+                            },
+                            "status": "Unprocessable Content",
+                            "code": 422,
+                            "_postman_previewlanguage": "json",
+                            "header": [
+                                {
+                                    "key": "Content-Type",
+                                    "value": "application/json"
+                                }
+                            ],
+                            "cookie": [],
+                            "body": "{\n    \"message\": \"La contraseña actual no es correcta.\",\n    \"errors\": {\n        \"current_password\": [\n            \"La contraseña actual no es correcta.\"\n        ]\n    }\n}"
+                        },
+                        {
+                            "name": "422 - Confirmación no coincide",
+                            "originalRequest": {
+                                "method": "PUT",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json",
+                                        "type": "text"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json",
+                                        "type": "text"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/auth/me/password",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "auth",
+                                        "me",
+                                        "password"
+                                    ]
+                                },
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"current_password\": \"Admin123*\",\n    \"password\": \"NuevaClave2026\",\n    \"password_confirmation\": \"NuevaClave2026\"\n}",
+                                    "options": {
+                                        "raw": {
+                                            "language": "json"
+                                        }
+                                    }
+                                }
+                            },
+                            "status": "Unprocessable Content",
+                            "code": 422,
+                            "_postman_previewlanguage": "json",
+                            "header": [
+                                {
+                                    "key": "Content-Type",
+                                    "value": "application/json"
+                                }
+                            ],
+                            "cookie": [],
+                            "body": "{\n    \"message\": \"La confirmación no coincide con la nueva contraseña.\",\n    \"errors\": {\n        \"password\": [\n            \"La confirmación no coincide con la nueva contraseña.\"\n        ]\n    }\n}"
+                        },
+                        {
+                            "name": "401 - Sin token",
+                            "originalRequest": {
+                                "method": "PUT",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json",
+                                        "type": "text"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json",
+                                        "type": "text"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/auth/me/password",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "auth",
+                                        "me",
+                                        "password"
+                                    ]
+                                },
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"current_password\": \"Admin123*\",\n    \"password\": \"NuevaClave2026\",\n    \"password_confirmation\": \"NuevaClave2026\"\n}",
+                                    "options": {
+                                        "raw": {
+                                            "language": "json"
+                                        }
+                                    }
+                                }
+                            },
+                            "status": "Unauthorized",
+                            "code": 401,
+                            "_postman_previewlanguage": "json",
+                            "header": [
+                                {
+                                    "key": "Content-Type",
+                                    "value": "application/json"
+                                }
+                            ],
+                            "cookie": [],
+                            "body": "{\n    \"message\": \"No autenticado.\"\n}"
+                        },
+                        {
+                            "name": "429 - Demasiados intentos",
+                            "originalRequest": {
+                                "method": "PUT",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json",
+                                        "type": "text"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json",
+                                        "type": "text"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/auth/me/password",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "auth",
+                                        "me",
+                                        "password"
+                                    ]
+                                },
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"current_password\": \"Admin123*\",\n    \"password\": \"NuevaClave2026\",\n    \"password_confirmation\": \"NuevaClave2026\"\n}",
+                                    "options": {
+                                        "raw": {
+                                            "language": "json"
+                                        }
+                                    }
+                                }
+                            },
+                            "status": "Too Many Requests",
+                            "code": 429,
+                            "_postman_previewlanguage": "json",
+                            "header": [
+                                {
+                                    "key": "Content-Type",
+                                    "value": "application/json"
+                                }
+                            ],
+                            "cookie": [],
+                            "body": "{\n    \"message\": \"Demasiados intentos. Espera un momento e inténtalo de nuevo.\"\n}"
+                        }
+                    ]
+                },
+                {
                     "name": "Logout",
                     "request": {
                         "method": "POST",
@@ -601,7 +1247,7 @@
                                 "forgot-password"
                             ]
                         },
-                        "description": "Recuperación de contraseña. Si el correo está registrado, genera una **contraseña temporal** (`Str::password(12)`), la envía a ese correo con `UserCredentialsMail` (asunto *Recuperación de contraseña - TAP Terminal*), la guarda con bcrypt y **revoca todos los tokens** del usuario.\n\n**Respuesta genérica:** responde **200 con el mismo mensaje exista o no el correo**, para no revelar qué correos están registrados. El backend sí valida que el usuario exista y solo envía el correo en ese caso.\n\n**Orden:** primero se envía el correo y después se guarda la contraseña; si el envío falla, la contraseña anterior sigue funcionando.\n\n**Validaciones (ForgotPasswordRequest):**\n- `email`: requerido, formato de correo, máx. 150. Se busca en minúsculas.\n\n**Autenticación:** pública (sin token).\n\n**Límite:** 3 peticiones por minuto por IP (`throttle:3,1`).\n\n**Dónde ver el correo:** en la bandeja del **Email Sandbox** de Mailtrap.\n\n> Ojo: si lo ejecutas con el admin, `Admin123*` deja de funcionar y el seeder no la restablece (usa `firstOrCreate`). Entra con la contraseña que llega al correo.",
+                        "description": "Recuperación de contraseña. Valida que el correo pertenezca a un usuario, genera una **contraseña temporal** (`Str::password(12)`), la envía a ese correo con `UserCredentialsMail` (asunto *Recuperación de contraseña - TAP Terminal*), la guarda con bcrypt y **revoca todos los tokens** del usuario.\n\n**Correo no registrado:** responde **422** con el error en `errors.email`, como pide el PDF (\"validar que el usuario existe\"). El límite de 3 peticiones por minuto frena a quien intente adivinar correos.\n\n**Orden:** primero se envía el correo y después se guarda la contraseña; si el envío falla responde **503** y la contraseña anterior sigue funcionando.\n\n**Registro:** la bitácora guarda el cambio como `password_reset` con el propio usuario como autor, y `storage/logs/laravel.log` una línea con solo el `user_id` (sin correo ni contraseña).\n\n**Validaciones (ForgotPasswordRequest):**\n- `email`: requerido, formato de correo, máx. 150 y **debe existir en `users`**. Se busca en minúsculas.\n\n**Autenticación:** pública (sin token).\n\n**Límite:** 3 peticiones por minuto por IP (`throttle:3,1`).\n\n**Dónde ver el correo:** en la bandeja del **Email Sandbox** de Mailtrap.\n\n> Ojo: si lo ejecutas con el admin, `Admin123*` deja de funcionar y el seeder no la restablece (usa `firstOrCreate`). Entra con la contraseña que llega al correo.",
                         "body": {
                             "mode": "raw",
                             "raw": "{\n    \"email\": \"admin@tapterminal.test\"\n}",
@@ -662,10 +1308,10 @@
                                 }
                             ],
                             "cookie": [],
-                            "body": "{\n    \"message\": \"Si el correo está registrado, recibirás tus credenciales en unos minutos.\"\n}"
+                            "body": "{\n    \"message\": \"Te enviamos una contraseña temporal a tu correo.\"\n}"
                         },
                         {
-                            "name": "200 - Correo no registrado (misma respuesta)",
+                            "name": "422 - Correo no registrado",
                             "originalRequest": {
                                 "method": "POST",
                                 "header": [
@@ -692,7 +1338,7 @@
                                 },
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"email\": \"no-existe@example.com\"\n}",
+                                    "raw": "{\n    \"email\": \"no.existe@tapterminal.test\"\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -703,8 +1349,8 @@
                                     "type": "noauth"
                                 }
                             },
-                            "status": "OK",
-                            "code": 200,
+                            "status": "Unprocessable Content",
+                            "code": 422,
                             "_postman_previewlanguage": "json",
                             "header": [
                                 {
@@ -713,7 +1359,7 @@
                                 }
                             ],
                             "cookie": [],
-                            "body": "{\n    \"message\": \"Si el correo está registrado, recibirás tus credenciales en unos minutos.\"\n}"
+                            "body": "{\n    \"message\": \"No existe un usuario registrado con ese correo.\",\n    \"errors\": {\n        \"email\": [\n            \"No existe un usuario registrado con ese correo.\"\n        ]\n    }\n}"
                         },
                         {
                             "name": "422 - Correo inválido",
@@ -867,6 +1513,57 @@
                             ],
                             "cookie": [],
                             "body": "{\n    \"message\": \"Demasiados intentos. Espera un momento e inténtalo de nuevo.\"\n}"
+                        },
+                        {
+                            "name": "503 - No se pudo enviar el correo",
+                            "originalRequest": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json",
+                                        "type": "text"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json",
+                                        "type": "text"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/auth/forgot-password",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "auth",
+                                        "forgot-password"
+                                    ]
+                                },
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"email\": \"admin@tapterminal.test\"\n}",
+                                    "options": {
+                                        "raw": {
+                                            "language": "json"
+                                        }
+                                    }
+                                },
+                                "auth": {
+                                    "type": "noauth"
+                                }
+                            },
+                            "status": "Service Unavailable",
+                            "code": 503,
+                            "_postman_previewlanguage": "json",
+                            "header": [
+                                {
+                                    "key": "Content-Type",
+                                    "value": "application/json"
+                                }
+                            ],
+                            "cookie": [],
+                            "body": "{\n    \"message\": \"No se pudo enviar el correo. Tu contraseña no cambió; intenta de nuevo más tarde.\"\n}"
                         }
                     ]
                 }
@@ -1687,7 +2384,7 @@
                                 "users"
                             ]
                         },
-                        "description": "Lista los usuarios, del más reciente al más antiguo.\n\nCampos para la tabla: `code`, `email` (Usuario), `name`, `created_at` (`DD/MM/YYYY HH:MM`). En el listado **no** se incluye `profiles` (evita una consulta por usuario); viene en el detalle.\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** `usuarios`.\n\n> Los ejemplos de respuesta son **representativos** (generados a partir del código; los `id`, nombres de archivo y fechas cambian). Se reemplazarán por las respuestas reales al probar."
+                        "description": "Lista los usuarios, del más reciente al más antiguo.\n\nCampos para la tabla: `code`, `email` (Usuario), `name`, `created_at` (`DD/MM/YYYY HH:MM`). Incluye `profiles: [{id, code, name}]` de cada usuario; se precargan con `User::withProfiles()` en una sola consulta para todo el listado.\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** `usuarios`.\n\n> Los ejemplos de respuesta son **representativos** (generados a partir del código; los `id`, nombres de archivo y fechas cambian). Se reemplazarán por las respuestas reales al probar."
                     },
                     "response": [
                         {
@@ -1721,7 +2418,7 @@
                                 }
                             ],
                             "cookie": [],
-                            "body": "{\n    \"data\": [\n        {\n            \"id\": \"6751f0c2a1b2c3d4e5f60060\",\n            \"code\": \"USR-0002\",\n            \"email\": \"ana.lopez@example.com\",\n            \"name\": \"Ana López\",\n            \"phone\": \"+5215512345678\",\n            \"photo_url\": \"http://127.0.0.1:8000/storage/users/9fQ2kV7rTzL1mXc4bN8sH0aWdE6yUoPi3jKg5RtA.jpg\",\n            \"created_at\": \"06/12/2026 10:15\"\n        },\n        {\n            \"id\": \"6751f0c2a1b2c3d4e5f60002\",\n            \"code\": \"USR-0001\",\n            \"email\": \"admin@tapterminal.test\",\n            \"name\": \"Administrador\",\n            \"phone\": null,\n            \"photo_url\": null,\n            \"created_at\": \"05/12/2026 18:30\"\n        }\n    ]\n}"
+                            "body": "{\n    \"data\": [\n        {\n            \"id\": \"6751f0c2a1b2c3d4e5f60060\",\n            \"code\": \"USR-0002\",\n            \"email\": \"ana.lopez@example.com\",\n            \"name\": \"Ana López\",\n            \"phone\": \"+5215512345678\",\n            \"photo_url\": \"http://127.0.0.1:8000/storage/users/9fQ2kV7rTzL1mXc4bN8sH0aWdE6yUoPi3jKg5RtA.jpg\",\n            \"profiles\": [\n                {\n                    \"id\": \"6751f0c2a1b2c3d4e5f60030\",\n                    \"code\": \"PRF-0002\",\n                    \"name\": \"Almacén\"\n                }\n            ],\n            \"created_at\": \"06/12/2026 10:15\"\n        },\n        {\n            \"id\": \"6751f0c2a1b2c3d4e5f60002\",\n            \"code\": \"USR-0001\",\n            \"email\": \"admin@tapterminal.test\",\n            \"name\": \"Administrador\",\n            \"phone\": null,\n            \"photo_url\": null,\n            \"profiles\": [\n                {\n                    \"id\": \"6751f0c2a1b2c3d4e5f60001\",\n                    \"code\": \"PRF-0001\",\n                    \"name\": \"Administrador\"\n                }\n            ],\n            \"created_at\": \"05/12/2026 18:30\"\n        }\n    ]\n}"
                         },
                         {
                             "name": "401 - Sin token",
@@ -2323,7 +3020,7 @@
                                 }
                             }
                         },
-                        "description": "Actualiza **solo los campos que se envían** (actualización parcial). Body en **JSON**; la foto **no** se cambia aquí.\n\n**Por qué `PATCH` y campos opcionales:**\n- `PUT` significa \"reemplazar el recurso completo\"; `PATCH` significa \"cambiar una parte\". Editar un usuario casi siempre es parcial (por ejemplo, solo el teléfono).\n- Antes, `UpdateUserRequest` heredaba las reglas del alta: `name` y `email` eran obligatorios en cada edición, así que el cliente tenía que reenviar todo aunque no lo cambiara.\n- Ahora cada regla lleva `sometimes`: **si el campo no viene, no se valida ni se toca**. `validated()` solo trae lo enviado, `$user->update()` solo cambia eso y la bitácora registra solo lo que cambió.\n- La foto sale de este endpoint porque necesita `multipart/form-data` y PHP no lee ese formato en `PUT`/`PATCH` (antes se resolvía con `POST` + `_method=PUT`). Tendrá su propio endpoint: `POST /users/{id}/photo`.\n\n**Validaciones (UpdateUserRequest), todas opcionales:**\n- `name`: si viene, no puede ir vacío; texto, máx. 150.\n- `email`: si viene, correo válido, máx. 150, **único** en `users` (se ignora el propio usuario). Se guarda en minúsculas.\n- `phone`: formato E.164 `^\\+[1-9]\\d{7,14}$` (con `+` y código de país); se quitan espacios y guiones. `null` borra el teléfono.\n- `profile_ids`: arreglo de ids existentes y sin repetir. `[]` le quita todos los perfiles.\n- Body vacío `{}` → 200 sin cambios.\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** `usuarios`.\n\n> `PUT /users/{id}` apunta al mismo método (lo registra `apiResource`), pero se documenta `PATCH` porque describe mejor la operación. Solo JSON: un `PATCH` en `form-data` llega vacío a PHP.\n\n> Los ejemplos de respuesta son **representativos** (los `id`, nombres de archivo y fechas cambian).\n\n**403:** nadie puede cambiar sus propios `profile_ids` (evita asignarse el perfil Administrador). Sí puede editar su nombre, correo o teléfono; reenviar los mismos perfiles en cualquier orden no cuenta como cambio."
+                        "description": "Actualiza **solo los campos que se envían** (actualización parcial). Body en **JSON**; la foto **no** se cambia aquí.\n\n**Por qué `PATCH` y campos opcionales:**\n- `PUT` significa \"reemplazar el recurso completo\"; `PATCH` significa \"cambiar una parte\". Editar un usuario casi siempre es parcial (por ejemplo, solo el teléfono).\n- Antes, `UpdateUserRequest` heredaba las reglas del alta: `name` y `email` eran obligatorios en cada edición, así que el cliente tenía que reenviar todo aunque no lo cambiara.\n- Ahora cada regla lleva `sometimes`: **si el campo no viene, no se valida ni se toca**. `validated()` solo trae lo enviado, `$user->update()` solo cambia eso y la bitácora registra solo lo que cambió.\n- La foto sale de este endpoint porque necesita `multipart/form-data` y PHP no lee ese formato en `PUT`/`PATCH` (antes se resolvía con `POST` + `_method=PUT`). Tiene su propio endpoint: `POST /users/{id}/photo`.\n\n**Validaciones (UpdateUserRequest), todas opcionales:**\n- `name`: si viene, no puede ir vacío; texto, máx. 150.\n- `email`: si viene, correo válido, máx. 150, **único** en `users` (se ignora el propio usuario). Se guarda en minúsculas.\n- `phone`: formato E.164 `^\\+[1-9]\\d{7,14}$` (con `+` y código de país); se quitan espacios y guiones. `null` borra el teléfono.\n- `profile_ids`: arreglo de ids existentes y sin repetir. `[]` le quita todos los perfiles.\n- Body vacío `{}` → 200 sin cambios.\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** `usuarios`.\n\n> `PUT /users/{id}` apunta al mismo método (lo registra `apiResource`), pero se documenta `PATCH` porque describe mejor la operación. Solo JSON: un `PATCH` en `form-data` llega vacío a PHP.\n\n> Los ejemplos de respuesta son **representativos** (los `id`, nombres de archivo y fechas cambian).\n\n**403:** nadie puede cambiar sus propios `profile_ids` (evita asignarse el perfil Administrador). Sí puede editar su nombre, correo o teléfono; reenviar los mismos perfiles en cualquier orden no cuenta como cambio."
                     },
                     "response": [
                         {
@@ -3974,7 +4671,7 @@
                                 }
                             ]
                         },
-                        "description": "Lista la bitácora de cambios, del más reciente al más antiguo, **paginada de 50 en 50** (`?page=2`).\n\n**Filtros opcionales:**\n- `model`: `Product`, `Profile` o `User`.\n- `model_id`: id del documento.\n\nCada registro tiene `action` (`created`, `updated`, `deleted`), `changed_fields`, `before` y `after` (la contraseña nunca se guarda).\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** `bitacora`.\n\n> Los ejemplos de error de validación (422), 401, 403 y 404 son reales; los de éxito son representativos (los `id` cambian en cada instalación)."
+                        "description": "Lista la bitácora de cambios, del más reciente al más antiguo, **paginada de 50 en 50** (`?page=2`).\n\n**Filtros opcionales:**\n- `model`: `Product`, `Profile` o `User`.\n- `model_id`: id del documento.\n\nCada registro tiene `action` (`created`, `updated`, `deleted` o `password_reset` en la recuperación de contraseña), `changed_fields`, `before` y `after` (la contraseña nunca se guarda).\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** `bitacora`.\n\n> Los ejemplos de error de validación (422), 401, 403 y 404 son reales; los de éxito son representativos (los `id` cambian en cada instalación)."
                     },
                     "response": [
                         {
@@ -4438,7 +5135,7 @@
                                 "word"
                             ]
                         },
-                        "description": "Prueba de error: `{format}` solo acepta `pdf` o `excel` (`whereIn` en la ruta). Cualquier otro valor no coincide con ninguna ruta y responde **404** sin ejecutar el controlador.\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n> Con `APP_DEBUG=true` la respuesta incluye además `exception`, `file`, `line` y `trace`."
+                        "description": "Prueba de error: `{format}` solo acepta `pdf` o `excel` (`whereIn` en la ruta). Cualquier otro valor no coincide con ninguna ruta y responde **404** sin ejecutar el controlador.\n\n**Autenticación:** Bearer `{{token}}` (heredada)."
                     },
                     "response": [
                         {
@@ -4474,7 +5171,7 @@
                                 }
                             ],
                             "cookie": [],
-                            "body": "{\n    \"message\": \"The route api/products/export/word could not be found.\"\n}"
+                            "body": "{\n    \"message\": \"Recurso no encontrado.\"\n}"
                         }
                     ]
                 },

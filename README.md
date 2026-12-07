@@ -2,17 +2,21 @@
 
 Sistema de administración de **productos, usuarios y perfiles** con control de acceso por secciones, bitácora de cambios y exportación a PDF/Excel.
 
-> Estado actual: backend con **autenticación, recuperación de contraseña, permisos por sección, productos, perfiles, usuarios, bitácora y exportaciones PDF/Excel**. Falta el frontend (ver [Checklist](#checklist-del-pdf)).
+> Estado actual: backend y frontend completos: **autenticación, recuperación de contraseña, "Mi cuenta", permisos por sección, productos, perfiles, usuarios, bitácora y exportaciones PDF/Excel** (ver [Checklist](#checklist-del-pdf)). Pendientes opcionales: pruebas, Swagger y CI.
 
 ## Documentación
 
 | Parte | Contenido |
 |---|---|
 | **[Backend](backend/README.md)** | Instalación, variables de entorno, seeder, convenciones de la API y **detalle de cada endpoint con todas sus respuestas** |
-| Frontend | *Pendiente* |
+| **[Frontend](frontend/README.md)** | Instalación, estructura, rutas y permisos, sesión, manejo de errores, modales, componentes compartidos y estado de las pantallas |
 | [Postman](docs/postman/) | Colección v2.1 y environment local ([cómo importarla](backend/README.md#colección-de-postman)) |
 
-**Inicio rápido:** sigue la [instalación del backend](backend/README.md#instalación) y entra con el usuario de prueba `admin@tapterminal.test` / `Admin123*`.
+**Inicio rápido:**
+
+1. Sigue la [instalación del backend](backend/README.md#instalación) y levántalo con `php artisan serve`.
+2. Sigue la [instalación del frontend](frontend/README.md#instalación) (`npm install` y `npx ng serve`).
+3. Abre `http://localhost:4200` y entra con el usuario de prueba `admin@tapterminal.test` / `Admin123*`.
 
 ## Stack
 
@@ -23,15 +27,17 @@ Sistema de administración de **productos, usuarios y perfiles** con control de 
 | Autenticación | Laravel Sanctum 4 (tokens Bearer) |
 | Exportaciones | `barryvdh/laravel-dompdf` (PDF) · `maatwebsite/excel` (Excel) |
 | Correo | Mailtrap Email Sandbox (SMTP) |
-| Frontend | Angular 19 · TypeScript 5 *(pendiente)* |
+| Frontend | Angular 19 · TypeScript 5 · Angular Material 19 |
 | Documentación de API | Postman (colección v2.1) |
 
 ## Estructura del repositorio
 
 ```
 /backend        -> API Laravel 11 (ver backend/README.md)
-/frontend       -> App Angular 19 (pendiente)
+/frontend       -> App Angular 19 (ver frontend/README.md)
 /docs/postman   -> colección y environment de Postman
+/docs/notas     -> notas de estudio de las decisiones técnicas
+/docs/diseño    -> referencias visuales de pantallas y modales
 README.md
 ```
 
@@ -139,7 +145,12 @@ Usuarios, perfiles y productos reciben un código legible (`USR-0001`, `PRF-0001
 2. Cada **perfil** tiene una lista de claves de sección (`sections`).
 3. Las secciones del usuario son la unión, sin repetir, de las de todos sus perfiles.
 4. **Backend:** el middleware `section:<clave>` responde **403** si el usuario no tiene la sección. Siempre va después de `auth:sanctum`, para que primero se valide la sesión (401) y luego el permiso (403).
-5. **Frontend** *(pendiente)*: un guard por sección y un menú que solo muestra las secciones permitidas.
+5. **Frontend:** el login y `GET /auth/me` devuelven las secciones del usuario. Con ellas:
+   - el **menú** solo muestra las secciones permitidas;
+   - el **`sectionGuard`** bloquea la entrada por URL a una sección sin permiso (redirige al inicio);
+   - si aun así llega un 403 de la API, el interceptor muestra el modal "Sin permiso".
+
+   El frontend solo oculta; quien protege los datos es el middleware del backend ([detalle](frontend/README.md#rutas-y-permisos)).
 
 ---
 
@@ -152,7 +163,7 @@ Cada alta, cambio o baja de **productos, perfiles y usuarios** queda registrada 
 1. Los modelos usan el trait **`Auditable`**, que se engancha a los eventos de Eloquent `created`, `updated` y `deleted`.
 2. En `updated`, `getOriginal()` todavía tiene los valores de antes de guardar y `getAttributes()` los nuevos. Se guardan los dos, junto con `changed_fields` (los campos que cambiaron).
 3. Si lo único que cambió fue `updated_at`, no se registra nada.
-4. Se guarda quién hizo el cambio: `user_id` y `user_name`, del usuario del token. Desde el seeder o la consola queda en `null`.
+4. Se guarda quién hizo el cambio: `user_id` y `user_name`, del usuario del token. Desde el seeder o la consola queda en `null`. En la **recuperación de contraseña** la ruta es pública (no hay token): el modelo usa `auditAs('password_reset', actor: $user)` para registrar al propio usuario como autor y una acción propia.
 5. **La contraseña y el `remember_token` nunca se guardan.** Si la contraseña cambia, `after.password` queda como `"[actualizada]"`, sin el hash.
 6. Si cambia la foto de un usuario, la bitácora guarda la ruta anterior y la nueva (`photo`). El archivo anterior sí se borra del disco.
 
@@ -160,7 +171,10 @@ Cada alta, cambio o baja de **productos, perfiles y usuarios** queda registrada 
 |---|---|---|
 | `created` | `null` | documento creado |
 | `updated` | estado anterior | estado nuevo |
+| `password_reset` | estado anterior | estado nuevo con `"password": "[actualizada]"` (recuperación de contraseña) |
 | `deleted` | último estado | `null` |
+
+Además de la bitácora, cada recuperación exitosa deja una línea informativa en `storage/logs/laravel.log` con solo el `user_id` (`Recuperación de contraseña {"user_id":"..."}`). No incluye el correo ni la contraseña.
 
 Se consulta con `GET /api/audit-logs`, con filtros por `model` y `model_id` y paginación ([detalle](backend/README.md#get-audit-logs)). Solo pueden verla los perfiles con la sección `bitacora`.
 
@@ -170,15 +184,17 @@ Se consulta con `GET /api/audit-logs`, con filtros por `model` y `model_id` y pa
 
 ### Autenticación
 - [x] Login / Logout *(backend)*
-- [ ] Login / Logout *(frontend)*
+- [x] Login / Logout *(frontend)*
 - [x] Recuperación de contraseña: valida que el usuario exista y envía credenciales al correo registrado *(backend)*
+- [x] Pantalla de recuperación de contraseña *(frontend)*
+- [x] "Mi cuenta": editar nombre, teléfono, foto y contraseña propios *(backend y frontend)*
 
 ### Productos
 - [x] Listado (Código, Nombre, Precio, Fecha `DD/MM/YYYY HH:MM`) *(backend)*
 - [x] Acciones: Editar, Eliminar, Ver *(backend)*
 - [x] Descarga PDF y Excel *(backend)*
 - [x] Alta con código autogenerado y validaciones *(backend)*
-- [ ] Pantallas *(frontend)*
+- [x] Pantalla: tabla, buscador, Ver / Editar / Eliminar, alta en modal con validaciones y descarga PDF/Excel *(frontend)*
 
 ### Usuarios
 - [x] Listado (Código, Usuario, Nombre, Fecha `DD/MM/YYYY HH:MM`) *(backend)*
@@ -187,20 +203,22 @@ Se consulta con `GET /api/audit-logs`, con filtros por `model` y `model_id` y pa
 - [x] Alta: código autogenerado, foto requerida, correo único, teléfono con código de país *(backend)*
 - [x] Contraseña aleatoria enviada por correo al crear el usuario (Mailtrap) *(backend)*
 - [x] Edición parcial (`PATCH`, campos opcionales) y cambio de foto en su propio endpoint *(backend)*
-- [ ] Pantallas *(frontend)*
+- [x] Pantalla: tabla con perfiles, buscador, Detalle / Editar / Eliminar, alta con foto y descarga PDF/Excel *(frontend)*
 
 ### Perfiles
 - [x] Listado (Código, Nombre, Fecha) *(backend)*
 - [x] Acciones: Editar, Eliminar, Detalle con secciones relacionadas *(backend)*
 - [x] Descarga PDF y Excel *(backend)*
-- [ ] Pantallas con detalle en modal *(frontend)*
+- [x] Pantalla: tabla, buscador, detalle en modal con secciones, Editar / Eliminar y descarga PDF/Excel *(frontend)*
 
 ### Consideraciones adicionales
 - [x] Accesos por sección: middleware en backend
-- [ ] Accesos por sección: guards y menú en frontend
+- [x] Accesos por sección: guards y menú en frontend
 - [x] Contraseñas hasheadas (cast `hashed` → bcrypt)
-- [x] Validación con FormRequest *(login, productos, perfiles, usuarios)*
+- [x] Validación con FormRequest *(login, recuperación, productos, perfiles, usuarios y Mi cuenta)*
+- [x] Validación con Reactive Forms *(login, recuperación, productos, perfiles, usuarios y Mi cuenta)*, con los errores 422 del backend en cada campo
 - [x] Bitácora (trait `Auditable` → `audit_logs`) *(backend)*
+- [x] Pantalla de bitácora: filtro por módulo, paginación y comparación anterior/actual en modal *(frontend)*
 
 ---
 
@@ -224,7 +242,10 @@ Se consulta con `GET /api/audit-logs`, con filtros por `model` y `model_id` y pa
 | Errores en JSON para `api/*` | Respuestas de error consistentes (401, 403, 404, 422, 500) para el frontend. |
 | El login responde el mismo mensaje si el correo no existe o si la contraseña es incorrecta | No revela qué correos están registrados. |
 | **Precio "máximo 3 dígitos"** = hasta `999.99` (3 enteros, 2 decimales) | El PDF no aclara si cuentan los decimales. Esta es la interpretación más útil para precios; el mensaje de error dice "máximo 3 dígitos". |
+| **El precio viaja como número y se formatea en el frontend** (`"price": 189` → `189.00` con `DecimalPipe` `number:'1.2-2'`) | En JSON un número no conserva ceros a la derecha (`189` y `189.00` son el mismo valor). Mandarlo como texto (`"189.00"`) obligaría al frontend a convertirlo para ordenar o sumar, y mezclaría presentación con datos. La API entrega el dato; cada salida decide cómo mostrarlo, igual que en las exportaciones (Excel con formato `0.00`, PDF con `number_format`). |
 | **Bitácora con un trait (`Auditable`)** en lugar de un Observer por modelo | La lógica es la misma para todos los modelos; con el trait basta agregar `use Auditable` a cada uno. |
+| Recuperación de contraseña en la bitácora como **`password_reset`**, con el propio usuario como autor | Sin esto aparecía como un `updated` sin autor (`user_id: null`), igual que un cambio del seeder. Así se distingue de una edición hecha por un administrador. `auditAs()` cambia solo el siguiente registro y reutiliza la lógica del trait (`before`/`after`, contraseña excluida). |
+| **Log informativo** (`Log::info`) en la recuperación, con solo el `user_id` | Es una traza operativa para soporte ("¿se ejecutó la recuperación?"). Nunca se escribe el correo ni la contraseña en los logs: la contraseña viaja solo por correo (Mailtrap). |
 | La bitácora guarda **`user_name`** además de `user_id` | Desnormalización intencional: el registro sigue siendo legible aunque el usuario se borre o cambie de nombre, y no hace falta consultar `users` al listar. |
 | La bitácora **excluye la contraseña** | Nunca se guarda un hash en otra colección; solo se indica que cambió. |
 | **No se puede borrar un perfil con usuarios asignados** (409 Conflict) | Evita usuarios con `profile_ids` que apuntan a perfiles inexistentes; sin llaves foráneas, la integridad se valida en el código. |
@@ -239,20 +260,22 @@ Se consulta con `GET /api/audit-logs`, con filtros por `model` y `model_id` y pa
 | **Foto obligatoria al crear y opcional al editar**; `jpg`, `jpeg`, `png` o `webp`, máx. 2 MB, en el disco `public` (`storage/app/public/users`) | Al reemplazarla o eliminar al usuario se borra el archivo anterior para no dejar archivos huérfanos. El nombre del archivo es aleatorio (no se usa el nombre original). Requiere `php artisan storage:link`. |
 | **Teléfono en formato E.164** (`^\+[1-9]\d{7,14}$`) | Es el estándar internacional: `+`, código de país y número. Antes de validar se quitan espacios y guiones para aceptar `+52 55 1234-5678`. |
 | **Correo único** con `Rule::unique('mongodb.users', 'email')->ignore($id, '_id')`, además del índice único | La regla da un 422 legible; el índice garantiza la unicidad aunque dos altas lleguen al mismo tiempo. El correo se guarda en minúsculas y el login también lo normaliza, así que `Admin@TapTerminal.test` entra igual. |
-| `profile_ids` opcional; cada id debe **existir** en `profiles` | Sin llaves foráneas en MongoDB, la integridad se valida en el FormRequest. En el detalle se devuelve `profiles: [{id, code, name}]` listo para mostrarse. |
+| `profile_ids` opcional; cada id debe **existir** en `profiles` | Sin llaves foráneas en MongoDB, la integridad se valida en el FormRequest. El listado y el detalle devuelven `profiles: [{id, code, name}]` listo para mostrarse. |
 | Edición de usuario con **`PATCH`** y campos opcionales (`sometimes`) | `PUT` significa reemplazar el recurso completo; editar un usuario casi siempre es parcial. Solo se valida y guarda lo que se envía, así el cliente no reenvía datos que no cambió y la bitácora registra solo lo que cambió. `PUT /users/{id}` apunta al mismo método (lo registra `apiResource`). |
-| La foto se cambia en su propio endpoint: **`POST /users/{id}/photo`** | PHP solo procesa `multipart/form-data` en `POST`; en `PUT`/`PATCH` el body llega vacío. Antes se usaba `POST` + `_method=PUT` con todos los campos; al separar la foto, la edición de datos queda en `PATCH` con JSON y cada request hace una sola cosa. |
+| La foto se cambia en su propio endpoint: **`POST /users/{id}/photo`** | PHP solo procesa `multipart/form-data` en `POST`; en `PUT`/`PATCH` el body llega vacío. Antes se usaba `POST` + `_method=PUT` con todos los campos; al separar la foto, la edición de datos queda en `PATCH` con JSON y cada request hace una sola cosa. El frontend sigue el mismo flujo: `PATCH` con los datos y, solo si se eligió una foto nueva, `POST /photo` después (en secuencia con `switchMap`, para que la última respuesta sea la más reciente). |
 | **Un usuario no puede eliminarse a sí mismo** (403) | Evita quedarse sin sesión a mitad de la operación o borrar al único administrador por error. |
 | **Nadie cambia sus propios permisos** (403): ni sus `profile_ids` ni las secciones de un perfil que tiene asignado | Sin esto, quien tiene la sección `usuarios` podría asignarse el perfil Administrador, y quien tiene `perfiles` podría agregarse secciones o quitárselas al perfil Administrador y dejar el sistema sin acceso. Con la regla, quien edita siempre conserva sus propios permisos. Se comparan los conjuntos (sin importar el orden) para que el formulario pueda reenviar los mismos valores. Lo que queda abierto: quien administra usuarios puede dar el perfil Administrador a **otra** cuenta; eso se asume como un rol de confianza. |
 | Al eliminar un usuario se **revocan sus tokens** | No quedan tokens huérfanos en `personal_access_tokens`. |
 | Rutas `apiResource('users')` en el grupo `auth:sanctum` + `section:usuarios` | Mismo patrón que productos y perfiles. |
 | `UpdateUserRequest` y `UpdateUserPhotoRequest` **heredan de `StoreUserRequest`** | La edición toma todas las reglas del alta menos la foto y les antepone `sometimes` (`Arr::except`); el cambio de foto toma solo la regla de la foto (`Arr::only`). Las reglas y los mensajes en español viven en un solo lugar. |
 | Lógica de usuarios en **`UserService`** | El controlador queda delgado; la foto, la contraseña y el correo se prueban y reutilizan desde un solo lugar (se inyecta por constructor). |
-| `profiles` **solo en el detalle**, no en el listado | `profiles()` hace una consulta por usuario; en el listado serían N consultas extra para datos que la tabla no muestra. |
+| `profiles` también en el listado, **precargados con `User::withProfiles()`** | La tabla muestra el perfil de cada usuario. `profiles()` hace una consulta por usuario (N+1); `withProfiles()` junta todos los `profile_ids`, trae esos perfiles en **una sola consulta** (`whereIn`) y le asigna a cada usuario los suyos con `setRelation()`. `profiles()` usa los precargados si existen, así que detalle, login y `/auth/me` no cambian. |
+| **"Mi cuenta" en endpoints propios** (`PUT /auth/me`, `POST /auth/me/photo`, `PUT /auth/me/password`) en lugar de reutilizar `PUT /users/{id}` | `/users/{id}` exige la sección `usuarios`: alguien con perfil "Consulta" no podría editarse, y quitar ese permiso dejaría editar a cualquiera. Estas rutas solo piden sesión y siempre actúan sobre `$request->user()` (no reciben `id`). `UpdateAccountRequest` solo acepta `name` y `phone`: el correo (usuario de acceso) y los perfiles los cambia un administrador. Reutilizan `UserService`, así que quedan en la bitácora. |
+| **Cambio de contraseña** pide la actual (`current_password:sanctum`), confirmación y que sea distinta; mín. 8 con letras y números | Si alguien toma una sesión abierta, no puede cambiar la contraseña sin conocer la actual. Al cambiarla se **revocan los demás tokens** (la sesión actual sigue) y se limita a `throttle:5,1` para que no se pueda adivinar la actual por fuerza bruta. |
 | Correos con **Mailtrap Email Sandbox** (SMTP) en lugar de `MAIL_MAILER=log` | Con `log` el correo completo, contraseña incluida, quedaba en texto plano en `storage/logs/laravel.log`: la única forma de conocerla era leer logs, que es mala práctica. El sandbox de Mailtrap recibe el correo real por SMTP y lo atrapa en una bandeja de pruebas, sin entregarlo a buzones reales. |
 | **Recuperación de contraseña con contraseña temporal** (`POST /auth/forgot-password`) | El PDF pide "validar que el usuario existe" y "enviar credenciales al correo registrado". Se genera una contraseña nueva (`Str::password(12)`), se envía con `UserCredentialsMail` y se guarda con bcrypt. |
-| La recuperación responde **siempre el mismo mensaje** (200), exista o no el correo | El backend sí valida que el usuario exista y solo envía el correo en ese caso, pero la respuesta no lo revela. Evita la enumeración de usuarios, igual que el login. |
-| En la recuperación, **primero se envía el correo y después se guarda** la contraseña | Si el envío falla, la contraseña actual sigue funcionando y el usuario no queda bloqueado; el error se registra con `report()`. |
+| La recuperación responde **422 si el correo no está registrado** (`Rule::exists` en `ForgotPasswordRequest`) | El PDF pide "validar que el usuario existe", y el usuario necesita saber si escribió mal su correo. Contra: permite saber qué correos están registrados (enumeración). Se mitiga con `throttle:3,1`, que limita las pruebas a 3 correos por minuto por IP. El login sí mantiene el mensaje genérico, porque ahí revelar el correo facilita adivinar contraseñas. |
+| En la recuperación, **primero se envía el correo y después se guarda** la contraseña; si el envío falla responde **503** | Si el envío falla, la contraseña actual sigue funcionando y el usuario no queda bloqueado; el error se registra con `report()`. Se responde 503 (servicio no disponible) y no 200, porque decir "te enviamos tu contraseña" sin haberla enviado deja al usuario esperando un correo que no va a llegar. `UserService` devuelve `true`/`false` y el controlador elige el código: el servicio no depende de HTTP. |
 | Al recuperar la contraseña se **revocan todos los tokens** del usuario | Cierra las sesiones abiertas con la contraseña anterior. |
 | **`throttle:3,1`** en la recuperación | La ruta es pública y cambia la contraseña de quien tenga ese correo; limitarla evita que se abuse de ella para enviar correos o bloquear usuarios. |
 | **Exportaciones genéricas:** un `ExportService`, una clase `TableExport` (Excel) y una vista `exports.table` (PDF) para los tres módulos | Cada controlador solo declara sus columnas; agregar un módulo nuevo es un método de ~10 líneas. Es la "clase genérica" que pide el examen. |
@@ -261,6 +284,23 @@ Se consulta con `GET /api/audit-logs`, con filtros por `model` y `model_id` y pa
 | PDF con fuente **DejaVu Sans** | Viene con dompdf y soporta acentos y ñ ("Código", "Fecha de creación"). |
 | En Excel el precio se exporta **como número** | Se puede sumar, ordenar y filtrar en la hoja. |
 | `login` y `me` devuelven el usuario con **`UserResource`** | Mismo formato que `GET /users/{id}` (`photo_url`, `profiles`, fechas `d/m/Y H:i`); nunca expone `password` ni rutas internas del disco. |
+| **Frontend: componentes standalone** y rutas con `loadComponent` | Es el estándar de Angular 19: cada componente declara lo que usa, sin `NgModule`. Cada pantalla se descarga solo cuando el usuario entra. |
+| Pantallas protegidas como **hijas del `ShellComponent`** | Heredan la barra lateral y el `authGuard` sin repetirlo en cada ruta; cada una agrega su `sectionGuard` con `data: { section }`. |
+| Sesión con **signals** (`user`, `sections`) y menú con `computed()` | El menú, los guards y la cabecera leen la misma fuente; al iniciar o cerrar sesión se actualizan solos, sin suscripciones manuales. |
+| **Token Bearer en `localStorage`** | Es lo que pide el examen (Sanctum con tokens Bearer) y sobrevive a recargas. Riesgo: un XSS podría leerlo. Se mitiga con la expiración de 8 horas, la revocación en el logout y el escape automático de Angular en las plantillas. La alternativa (cookies `httpOnly` con la autenticación SPA de Sanctum) exige mismo dominio y CSRF. |
+| La sesión se **recupera con `GET /auth/me`** al recargar | Al recargar, las signals se pierden y el token no. El guard pide el usuario y las secciones actuales; si un administrador cambió los permisos, se aplican en la siguiente recarga. |
+| **Dos interceptores funcionales:** uno agrega el token y otro maneja errores | Cada uno hace una sola cosa. El de errores centraliza 401 (login), 403 y 5xx (modal); los 422 se dejan a cada formulario. |
+| **`AlertService` sobre `MatDialog`** para avisos y confirmaciones (una alerta a la vez) | Un solo modal con la misma API en toda la app (`showAlert({ title, text, icon, theme, onConfirm })`). `MatDialog` aporta overlay, ESC, foco y accesibilidad. Reemplaza los snackbars y el diálogo de confirmación propio. |
+| **Validación doble:** Reactive Forms en el frontend y FormRequest en el backend; los 422 se pintan en cada campo (`applyServerErrors`) | El frontend da respuesta inmediata; el backend es la fuente de verdad (por ejemplo, el correo único solo lo puede validar la API). |
+| Precio validado en el frontend con `^\d{1,3}(\.\d{1,2})?$` | Es la misma regla que el backend (`max:999.99`, `decimal:0,2`): el usuario ve el error antes de enviar. |
+| Alta y edición **en modal** (`MatDialog`) en lugar de una ruta por formulario | El usuario no pierde la tabla de vista y al guardar solo se recarga el listado. El detalle de perfiles en modal lo pide el PDF; se aplicó el mismo patrón a todos los módulos. |
+| **Componente `<app-modal>`** (`shared/components/modal`) como estructura de todos los modales, con `size` (`sm`…`xxl`), `eyebrow`, `title`, `subtitle`, `hideClose`, `footerLine` y `closeDisabled`; cuerpo por `<ng-content>` y botones por `<ng-container modal-actions>` | Encabezado, botón de cerrar, scroll y pie iguales en todos los modales, y el tamaño se decide en la plantilla (`dialogRef.updateSize()`), no en cada `dialog.open()`. `MatDialog` sigue dando overlay, ESC, foco y apilado. Lo que va dentro (`.field`, `.input`, cajas) vive en `styles.scss` porque el CSS encapsulado de un componente no alcanza el contenido proyectado. |
+| **Tema claro de Material** (`mat.theme` en `styles.scss`) en lugar del prediseñado `cyan-orange` | El prediseñado es oscuro y pintaba modales e inputs en negro. Con el tema propio se usa la paleta amarilla de la marca y se quita el tope de 560px de M3 para que `<app-modal size="xl">` funcione. |
+| **`<app-stat-card>`** compartido para las tarjetas de resumen | Las cuatro pantallas usan el mismo componente (`label`, `value`, `hint`, `highlight`, `loading`); `highlight` usa `booleanAttribute` para escribirse sin valor. |
+| **Skeletons** en lugar de textos "Cargando…" | `<app-skeleton>` y `<app-table-skeleton>` dibujan la forma del contenido mientras llega (tablas, tarjetas, secciones del perfil, detalle y edición de usuario); se evita el salto de diseño y la animación se desactiva con `prefers-reduced-motion`. |
+| **Estado de descarga y guardado en botones** | Las descargas PDF/Excel, guardar y eliminar muestran un spinner (`.is-loading`) y se deshabilitan hasta terminar (`finalize`), así no se lanzan peticiones dobles. |
+| **Buscador en el navegador** (signal `search` + `computed` `filtered`) en productos, usuarios y perfiles; no en bitácora | Esas listas ya llegan completas, así que filtrar en el cliente es inmediato y no toca la API. La bitácora está paginada en el backend: filtrar en el cliente solo buscaría en la página actual, por eso se deja para un `?search=` en la API. |
+| Descargas con `responseType: 'blob'` y `observe: 'response'`, con `Content-Disposition` expuesto en CORS | El archivo conserva el nombre que genera el backend (`productos-20261207-012621.pdf`). Sin exponer el header, el navegador no deja leerlo y se usa un nombre de respaldo. |
 | **Pendiente (si da tiempo):** recuperación con código o enlace de un solo uso | Lo ideal es enviar un código o enlace temporal y que el usuario elija su nueva contraseña (o forzar el cambio de la temporal al iniciar sesión). Se dejó la contraseña temporal porque es lo que pide el PDF ("enviar credenciales al correo"). |
 | **Pendiente (al final):** entrega de correos a buzones reales | El sandbox de Mailtrap no entrega al destinatario; quien revise en local ve los correos en su propia bandeja de Mailtrap (con sus credenciales en `.env`). Para entregar a correos reales se necesita un SMTP de envío (Mailtrap Email Sending con dominio verificado u otro proveedor). |
 | **Pendiente (si da tiempo):** edición parcial (`PATCH`) también en productos y perfiles | Hoy usan un solo `ProductRequest`/`ProfileRequest` para alta y edición, así que en la edición todos los campos son obligatorios. Se aplicaría el mismo patrón que en usuarios (`sometimes` en un request de edición). |
