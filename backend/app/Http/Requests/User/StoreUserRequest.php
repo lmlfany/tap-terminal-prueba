@@ -11,7 +11,7 @@ class StoreUserRequest extends FormRequest
     /** Teléfono E.164 (+ código de país). */
     protected const PHONE_REGEX = '/^\+[1-9]\d{7,14}$/';
 
-    protected const PHOTO_RULES = ['image', 'mimes:jpg,jpeg,png,webp', 'max:2048'];
+    protected const PHOTO_RULES = ['mimes:jpg,jpeg,png,webp', 'max:2048'];
 
     public function authorize(): bool
     {
@@ -41,7 +41,6 @@ class StoreUserRequest extends FormRequest
             'email.unique' => 'Este correo ya está registrado.',
             'phone.regex' => 'El teléfono debe incluir el código de país, por ejemplo +5215512345678.',
             'photo.required' => 'La foto de perfil es obligatoria.',
-            'photo.image' => 'La foto debe ser una imagen JPG, JPEG, PNG o WEBP.',
             'photo.mimes' => 'La foto debe ser una imagen JPG, JPEG, PNG o WEBP.',
             'photo.max' => 'La foto no debe pesar más de 2 MB.',
             'profile_ids.*.exists' => 'El perfil seleccionado no existe.',
