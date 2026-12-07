@@ -160,6 +160,7 @@ app/
       User/UpdateUserRequest.php         -> edición (hereda del alta; foto opcional)
     Resources/                           -> formato de salida (fechas d/m/Y H:i)
       ProductResource.php · ProfileResource.php · UserResource.php · AuditLogResource.php
+  Exports/TableExport.php                -> Excel genérico (encabezados + filas)
   Mail/UserCredentialsMail.php           -> correo con usuario y contraseña (alta y recuperación)
   Models/
     Concerns/
@@ -173,11 +174,13 @@ app/
   Services/
     CodeGenerator.php                    -> contador atómico (colección counters)
     UserService.php                      -> foto, contraseña aleatoria, correo y recuperación de contraseña
+    ExportService.php                    -> descarga PDF/Excel de cualquier listado (FORMATS = pdf, excel)
 bootstrap/app.php                        -> alias de middleware, 401 sin redirección, errores JSON
 database/
   migrations/..._create_mongodb_indexes.php
   seeders/DatabaseSeeder.php
 resources/views/emails/user-credentials.blade.php  -> plantilla del correo
+resources/views/exports/table.blade.php            -> plantilla genérica del PDF
 routes/api.php
 storage/app/public/users/                -> fotos de perfil (no se suben al repo)
 ```
@@ -187,7 +190,7 @@ storage/app/public/users/                -> fotos de perfil (no se suben al repo
 ## Convenciones de la API
 
 - **Base URL:** `http://127.0.0.1:8000/api`
-- **Headers:** `Accept: application/json` y, en peticiones con body, `Content-Type: application/json`.
+- **Headers:** `Accept: application/json` y, en peticiones con body, `Content-Type: application/json`. Las exportaciones devuelven un archivo (`application/pdf` o `.xlsx`); sus errores también llegan en JSON.
 - **Archivos:** las peticiones con archivo (alta y edición de usuarios con foto) van en `multipart/form-data`. Para **editar con archivo** se usa `POST` con el campo `_method=PUT`: PHP no procesa `multipart/form-data` en `PUT`.
 - **Autenticación:** `Authorization: Bearer <token>` (token de Sanctum que devuelve el login).
 - **Permisos:** las rutas de cada módulo usan `auth:sanctum` y después `section:<clave>`.
@@ -223,16 +226,19 @@ storage/app/public/users/                -> fotos de perfil (no se suben al repo
 | GET | [`/products/{id}`](#get-productsid) | Detalle de un producto | `section:productos` |
 | PUT | [`/products/{id}`](#put-productsid) | Actualiza un producto | `section:productos` |
 | DELETE | [`/products/{id}`](#delete-productsid) | Elimina un producto | `section:productos` |
+| GET | [`/products/export/{format}`](#exportaciones) | Descarga el listado en PDF o Excel | `section:productos` |
 | GET | [`/profiles`](#get-profiles) | Lista los perfiles | `section:perfiles` |
 | POST | [`/profiles`](#post-profiles) | Crea un perfil | `section:perfiles` |
 | GET | [`/profiles/{id}`](#get-profilesid) | Detalle del perfil (modal) | `section:perfiles` |
 | PUT | [`/profiles/{id}`](#put-profilesid) | Actualiza un perfil | `section:perfiles` |
 | DELETE | [`/profiles/{id}`](#delete-profilesid) | Elimina un perfil sin usuarios | `section:perfiles` |
+| GET | [`/profiles/export/{format}`](#exportaciones) | Descarga el listado en PDF o Excel | `section:perfiles` |
 | GET | [`/users`](#get-users) | Lista los usuarios | `section:usuarios` |
 | POST | [`/users`](#post-users) | Crea un usuario (form-data con foto) | `section:usuarios` |
 | GET | [`/users/{id}`](#get-usersid) | Detalle con perfiles relacionados | `section:usuarios` |
 | PUT | [`/users/{id}`](#put-usersid) | Actualiza un usuario (con foto: `POST` + `_method=PUT`) | `section:usuarios` |
 | DELETE | [`/users/{id}`](#delete-usersid) | Elimina un usuario (no a sí mismo) | `section:usuarios` |
+| GET | [`/users/export/{format}`](#exportaciones) | Descarga el listado en PDF o Excel | `section:usuarios` |
 | GET | [`/sections`](#get-sections) | Catálogo de secciones | `section:perfiles` |
 | GET | [`/audit-logs`](#get-audit-logs) | Bitácora de cambios (paginada) | `section:bitacora` |
 
@@ -952,6 +958,55 @@ Ejemplo: `GET /audit-logs?model=Product&model_id=6751f0c2a1b2c3d4e5f60020`
 
 La contraseña y el `remember_token` nunca se guardan. Si la contraseña cambia, `after.password` vale `"[actualizada]"`.
 
+### Exportaciones
+
+#### `GET /{módulo}/export/{format}`
+
+Descarga el listado completo de un módulo como archivo. `{format}` acepta `pdf` o `excel` (`ExportService::FORMATS`); cualquier otro valor responde **404** porque la ruta no coincide (`whereIn`).
+
+| Ruta | Permiso | Columnas |
+|---|---|---|
+| `/products/export/{format}` | `section:productos` | Código, Nombre, Marca, Precio, Fecha de creación |
+| `/users/export/{format}` | `section:usuarios` | Código, Usuario, Nombre, Fecha de creación |
+| `/profiles/export/{format}` | `section:perfiles` | Código, Nombre, Fecha de creación |
+
+- **Orden:** del más reciente al más antiguo, igual que el listado.
+- **Fechas:** `DD/MM/YYYY HH:MM`.
+- **Precio:** en Excel queda como número (se puede sumar y filtrar).
+- **Nombre del archivo:** `<módulo>-AAAAMMDD-HHMMSS.pdf|xlsx` (por ejemplo `productos-20261207-012621.pdf`).
+
+**200 OK**: el archivo, con estos headers:
+
+| Formato | `Content-Type` | `Content-Disposition` |
+|---|---|---|
+| `pdf` | `application/pdf` | `attachment; filename=productos-20261207-012621.pdf` |
+| `excel` | `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` | `attachment; filename=productos-20261207-012621.xlsx` |
+
+**Errores** (en JSON): **401** sin token, **403** sin la sección del módulo, **404** formato no soportado.
+```json
+{
+    "message": "The route api/products/export/word could not be found."
+}
+```
+
+**Cómo funciona:** cada controlador define sus columnas como `encabezado => fn ($modelo) => valor` y llama a `ExportService::download()`. El servicio arma las filas una sola vez y genera:
+
+- **PDF:** `barryvdh/laravel-dompdf` con la vista `resources/views/exports/table.blade.php` (fuente DejaVu Sans para acentos y ñ).
+- **Excel:** `maatwebsite/excel` con `App\Exports\TableExport` (`FromArray`, `WithHeadings`, `ShouldAutoSize`, `WithStyles`).
+
+```php
+public function export(string $format, ExportService $exports): Response
+{
+    return $exports->download($format, 'Productos', [
+        'Código' => fn (Product $p) => $p->code,
+        'Precio' => fn (Product $p) => $p->price,
+        // ...
+    ], Product::orderByDesc('created_at')->get());
+}
+```
+
+> En Postman usa **Send and Download** (flecha junto a **Send**) para guardar el archivo.
+
 ---
 
 ## Colección de Postman
@@ -975,6 +1030,8 @@ Archivos en [`../docs/postman/`](../docs/postman/):
 | `user_id` | *(se llena al crear un usuario)* |
 
 > **Auth → Recuperar contraseña** es pública (sin token). El correo llega a tu bandeja del **Email Sandbox** de Mailtrap.
+
+> **Exportaciones:** usa **Send and Download** para guardar el PDF o el Excel. El request **Exportar productos (formato inválido)** muestra el 404.
 
 > **Crear usuario** y **Actualizar usuario (con foto)** usan `form-data`: en el campo `photo` selecciona una imagen de tu equipo (Postman no guarda el archivo en la colección). No agregues `Content-Type` a mano.
 
