@@ -12,6 +12,8 @@ Sistema de administración de **productos, usuarios y perfiles** con control de 
 | **[Frontend](frontend/README.md)** | Instalación, estructura, rutas y permisos, sesión, manejo de errores, modales, componentes compartidos y estado de las pantallas |
 | [Checklist](docs/checklist.md) | Requisitos del PDF y su estado (backend, frontend y extras) |
 | [Postman](docs/postman/) | Colección v2.1 y environment local ([cómo importarla](backend/README.md#colección-de-postman)) |
+| [Documentación de la API (en línea)](https://dev-436536.docs.buildwithfern.com/tap-terminal-examen/auth) | Documentación publicada a partir de la colección de Postman |
+| [Diseño en Figma](https://www.figma.com/design/hdJa72C7pdixJM8S4WJen9/PruebaTap?node-id=0-1&t=U4MgL8i8eXiDAMoe-1) | Diseño de pantallas y modales del frontend |
 
 **Inicio rápido:**
 
