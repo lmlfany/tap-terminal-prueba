@@ -53,7 +53,7 @@ class User extends Authenticatable
         ];
     }
 
-    /** Perfiles asignados al usuario (usa los precargados por withProfiles() si existen). */
+    /** Perfiles asignados al usuario. */
     public function profiles(): Collection
     {
         if ($this->relationLoaded('profiles')) {
@@ -63,12 +63,7 @@ class User extends Authenticatable
         return Profile::whereIn('_id', $this->profile_ids ?? [])->get();
     }
 
-    /**
-     * Precarga los perfiles de varios usuarios con una sola consulta (evita N+1 en listados).
-     *
-     * @param  Collection<int, User>  $users
-     * @return Collection<int, User>
-     */
+    /** Precarga los perfiles de varios usuarios en una sola consulta. */
     public static function withProfiles(Collection $users): Collection
     {
         $ids = $users->pluck('profile_ids')->flatten()->filter()->unique()->values()->all();

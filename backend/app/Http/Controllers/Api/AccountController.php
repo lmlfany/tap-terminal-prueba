@@ -10,10 +10,7 @@ use App\Http\Resources\UserResource;
 use App\Services\UserService;
 use Illuminate\Http\JsonResponse;
 
-/**
- * "Mi cuenta": el usuario autenticado edita sus propios datos.
- * Siempre actúa sobre $request->user(); no recibe id ni perfiles.
- */
+/** Mi cuenta: el usuario autenticado edita sus propios datos. */
 class AccountController extends Controller
 {
     public function __construct(private readonly UserService $users) {}

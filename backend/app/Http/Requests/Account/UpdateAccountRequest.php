@@ -5,7 +5,7 @@ namespace App\Http\Requests\Account;
 use App\Http\Requests\User\StoreUserRequest;
 use Illuminate\Support\Arr;
 
-/** Edición de la propia cuenta: solo nombre y teléfono (nunca correo ni perfiles). */
+/** Edición de la propia cuenta: nombre y teléfono. */
 class UpdateAccountRequest extends StoreUserRequest
 {
     public function rules(): array

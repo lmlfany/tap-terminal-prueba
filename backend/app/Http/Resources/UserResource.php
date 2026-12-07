@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Storage;
 /** Tabla de Usuarios */
 class UserResource extends JsonResource
 {
-    /** En el listado los perfiles llegan precargados con User::withProfiles(). */
+    /** Usuario con sus perfiles. */
     public function toArray(Request $request): array
     {
         return [

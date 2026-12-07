@@ -72,7 +72,7 @@ class UserService
         return $user;
     }
 
-    /** Cambia la contraseña (cast "hashed") y revoca los demás tokens; la sesión actual sigue activa. */
+    /** Cambia la contraseña y revoca los demás tokens. */
     public function changePassword(User $user, string $password, mixed $keepTokenId = null): void
     {
         $user->update(['password' => $password]);

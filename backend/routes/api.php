@@ -18,7 +18,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
 
-    // mi cuenta (sin middleware de sección: cada quien solo edita sus datos)
+    // mi cuenta
     Route::put('/auth/me', [AccountController::class, 'update']);
     Route::post('/auth/me/photo', [AccountController::class, 'updatePhoto']);
     Route::put('/auth/me/password', [AccountController::class, 'updatePassword'])->middleware('throttle:5,1');
