@@ -21,7 +21,7 @@
     placeholder="Buscar perfil por nombre o código"
     aria-label="Buscar perfiles"
     [value]="search()"
-    (input)="search.set($any($event.target).value)"
+    (input)="onSearch($any($event.target).value)"
   />
 
   @if (loading()) {
@@ -35,14 +35,14 @@
       <table class="table">
         <thead>
           <tr>
-            <th>Código</th>
-            <th>Nombre</th>
-            <th>Fecha de creación</th>
+            <th [attr.aria-sort]="sort.ariaSort('code')"><button class="sort-btn" type="button" (click)="sortBy('code')">Código</button></th>
+            <th [attr.aria-sort]="sort.ariaSort('name')"><button class="sort-btn" type="button" (click)="sortBy('name')">Nombre</button></th>
+            <th [attr.aria-sort]="sort.ariaSort('created_at')"><button class="sort-btn" type="button" (click)="sortBy('created_at')">Fecha de creación</button></th>
             <th>Acciones</th>
           </tr>
         </thead>
         <tbody>
-          @for (p of filtered(); track p.id) {
+          @for (p of paged(); track p.id) {
             <tr>
               <td><span class="chip">{{ p.code }}</span></td>
               <td>{{ p.name }}</td>
@@ -60,6 +60,6 @@
       </table>
     </div>
 
-    <p class="table-footer">Mostrando {{ filtered().length }} de {{ profiles().length }} perfiles</p>
+   <app-pager [total]="filtered().length" [(page)]="page" label="perfiles" />
   }
 </section>

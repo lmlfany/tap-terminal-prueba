@@ -196,7 +196,7 @@ Se consulta con `GET /api/audit-logs`, con filtros por `model` y `model_id` y pa
 - [x] Descarga PDF y Excel *(backend)*
 - [x] Alta con código autogenerado y validaciones *(backend)*
 - [x] Edición parcial (`PATCH`, campos opcionales) *(backend)*
-- [x] Pantalla: tabla, buscador, Ver / Editar / Eliminar, alta en modal con validaciones y descarga PDF/Excel *(frontend)*
+- [x] Pantalla: tabla con orden por columna y paginación, buscador, Ver / Editar / Eliminar, alta en modal con validaciones y descarga PDF/Excel *(frontend)*
 
 ### Usuarios
 - [x] Listado (Código, Usuario, Nombre, Fecha `DD/MM/YYYY HH:MM`) *(backend)*
@@ -205,14 +205,14 @@ Se consulta con `GET /api/audit-logs`, con filtros por `model` y `model_id` y pa
 - [x] Alta: código autogenerado, foto requerida, correo único, teléfono con código de país *(backend)*
 - [x] Contraseña aleatoria enviada por correo al crear el usuario (Mailtrap) *(backend)*
 - [x] Edición parcial (`PATCH`, campos opcionales) y cambio de foto en su propio endpoint *(backend)*
-- [x] Pantalla: tabla con perfiles, buscador, Detalle / Editar / Eliminar, alta con foto y descarga PDF/Excel *(frontend)*
+- [x] Pantalla: tabla con perfiles, orden por columna y paginación, buscador, Detalle / Editar / Eliminar, alta con foto y descarga PDF/Excel *(frontend)*
 
 ### Perfiles
 - [x] Listado (Código, Nombre, Fecha) *(backend)*
 - [x] Acciones: Editar, Eliminar, Detalle con secciones relacionadas *(backend)*
 - [x] Descarga PDF y Excel *(backend)*
 - [x] Edición parcial (`PATCH`, campos opcionales) *(backend)*
-- [x] Pantalla: tabla, buscador, detalle en modal con secciones, Editar / Eliminar y descarga PDF/Excel *(frontend)*
+- [x] Pantalla: tabla con orden por columna y paginación, buscador, detalle en modal con secciones, Editar / Eliminar y descarga PDF/Excel *(frontend)*
 
 ### Consideraciones adicionales
 - [x] Accesos por sección: middleware en backend
@@ -313,7 +313,11 @@ Se consulta con `GET /api/audit-logs`, con filtros por `model` y `model_id` y pa
 | Descargas con `responseType: 'blob'` y `observe: 'response'`, con `Content-Disposition` expuesto en CORS | El archivo conserva el nombre que genera el backend (`productos-20261207-012621.pdf`). Sin exponer el header, el navegador no deja leerlo y se usa un nombre de respaldo. |
 | **Pendiente (si da tiempo):** recuperación con código o enlace de un solo uso | Lo ideal es enviar un código o enlace temporal y que el usuario elija su nueva contraseña (o forzar el cambio de la temporal al iniciar sesión). Se dejó la contraseña temporal porque es lo que pide el PDF ("enviar credenciales al correo"). |
 | **Pendiente (al final):** entrega de correos a buzones reales | El sandbox de Mailtrap no entrega al destinatario; quien revise en local ve los correos en su propia bandeja de Mailtrap (con sus credenciales en `.env`). Para entregar a correos reales se necesita un SMTP de envío (Mailtrap Email Sending con dominio verificado u otro proveedor). |
-| **Pendiente (si da tiempo):** filtros, orden y paginación en los listados (`?search=&sort=&direction=&page=&per_page=`) | Con `laravel-mongodb` se traduce a `where` con regex, `orderBy` y `paginate` (como en la bitácora). Los campos de orden deben venir de una lista permitida. Alternativa sin backend: `MatTableDataSource` de Angular Material filtra, ordena y pagina en el cliente. |
+| **Orden y paginación en el navegador** (productos, usuarios y perfiles) con signals: `filtered → sorted → paged`, cada uno un `computed` | Las listas llegan completas, igual que para el buscador. Ordenar va **antes** de paginar para ordenar todos los resultados y no solo la página visible. Buscar u ordenar regresa a la página 1. |
+| **Paginador propio `<app-pager>`** en lugar de `MatTableDataSource` + `MatPaginator` | Las tablas son HTML propio con el diseño de la app ("Mostrando 1–8 de N", Anterior 1 2 3 Siguiente). `MatPaginator` trae su propio aspecto y `MatTableDataSource` es la API previa a signals; con tres `computed` se obtiene lo mismo con menos código. El pager solo recibe `total` y `[(page)]` (`model`), así que sirve para cualquier listado. |
+| **`TableSort`**: clase con signals que cada listado crea con `new` (no un servicio) | El orden es estado de cada tabla, no de la app. Ciclo asc → desc → sin orden (vuelve al orden de la API). Textos con `Intl.Collator('es')` (acentos y mayúsculas; `numeric` para los códigos), precios como número y fechas `DD/MM/YYYY HH:MM` convertidas a timestamp: como texto, `07/12` quedaría antes de `25/11`. `aria-sort` en el `<th>` sirve al lector de pantalla y pinta la flecha por CSS. |
+| Sin orden por columna en **Perfil** (usuarios) ni en la **bitácora** | Un usuario puede tener varios perfiles: no hay un solo valor que ordenar. La bitácora pagina en el backend: ordenar en el navegador solo ordenaría la página actual. |
+| **Pendiente (si da tiempo):** filtros, orden y paginación en la API (`?search=&sort=&direction=&page=&per_page=`) | Solo haría falta con miles de registros. Con `laravel-mongodb` se traduce a `where` con regex, `orderBy` y `paginate` (como en la bitácora); los campos de orden deben venir de una lista permitida. |
 | **Pendiente (si da tiempo):** exportar por negociación de contenido (`GET /products` con `Accept: application/pdf` o `.xlsx`) | Un solo endpoint por recurso: el listado y sus descargas son representaciones del mismo recurso, sin rutas extra. Se usó `/{módulo}/export/{format}` por ser más fácil de probar y descargar desde un enlace; ambas formas pueden convivir. |
 
 ---

@@ -11,10 +11,14 @@ import { Profile } from '../profile.model';
 import { ProfilesService } from '../profiles.service';
 import { StatCardComponent } from '../../../shared/components/stat-card/stat-card.component';
 import { TableSkeletonComponent } from '../../../shared/components/table-skeleton/table-skeleton.component';
+import { PagerComponent } from '../../../shared/components/pager/pager.component';
+import { paginate } from '../../../shared/utils/paginate';
+import { TableSort, dateValue } from '../../../shared/utils/sort';
 
+type SortKey = 'code' | 'name' | 'created_at';
 @Component({
   selector: 'app-profiles-list',
-  imports: [StatCardComponent, TableSkeletonComponent],
+  imports: [StatCardComponent, TableSkeletonComponent, PagerComponent],
   templateUrl: './profiles-list.component.html',
   host: { class: 'page' },
 })
@@ -23,6 +27,7 @@ export class ProfilesListComponent {
   private readonly dialog = inject(MatDialog);
   private readonly alert = inject(AlertService);
 
+  readonly page = signal(1);
   readonly profiles = signal<Profile[]>([]);
   readonly loading = signal(true);
   readonly downloading = signal<'pdf' | 'excel' | null>(null);
@@ -32,6 +37,15 @@ export class ProfilesListComponent {
   readonly filtered = computed(() =>
     this.profiles().filter((p) => matchesSearch(this.search(), p.name, p.code)),
   );
+
+  readonly sort = new TableSort<Profile, SortKey>({
+    code: (p) => p.code,
+    name: (p) => p.name,
+    created_at: (p) => dateValue(p.created_at),
+  });
+
+  readonly sorted = computed(() => this.sort.apply(this.filtered()));
+  readonly paged = computed(() => paginate(this.sorted(), this.page()));
 
   constructor() {
     this.load();
@@ -46,6 +60,16 @@ export class ProfilesListComponent {
       },
       error: () => this.loading.set(false),
     });
+  }
+
+  onSearch(term: string): void {
+    this.search.set(term);
+    this.page.set(1);
+  }
+
+  sortBy(key: SortKey): void {
+    this.sort.toggle(key);
+    this.page.set(1);
   }
 
   openForm(profile?: Profile): void {

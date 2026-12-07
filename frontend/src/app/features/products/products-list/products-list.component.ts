@@ -11,10 +11,15 @@ import { Product } from '../product.model';
 import { ProductsService } from '../products.service';
 import { StatCardComponent } from '../../../shared/components/stat-card/stat-card.component';
 import { TableSkeletonComponent } from '../../../shared/components/table-skeleton/table-skeleton.component';
+import { PagerComponent } from '../../../shared/components/pager/pager.component';
+import { paginate } from '../../../shared/utils/paginate';
+import { TableSort, dateValue } from '../../../shared/utils/sort';
+
+type SortKey = 'code' | 'name' | 'price' | 'created_at';
 
 @Component({
   selector: 'app-products-list',
-  imports: [CurrencyPipe, StatCardComponent, TableSkeletonComponent],
+  imports: [CurrencyPipe, StatCardComponent, TableSkeletonComponent, PagerComponent],
   templateUrl: './products-list.component.html',
   host: { class: 'page' },
   providers: [CurrencyPipe],
@@ -27,13 +32,27 @@ export class ProductsListComponent {
 
   readonly products = signal<Product[]>([]);
   readonly loading = signal(true);
+  readonly page = signal(1);
   readonly downloading = signal<'pdf' | 'excel' | null>(null);
   readonly search = signal('');
+
+  readonly sort = new TableSort<Product, SortKey>({
+    code: (p) => p.code,
+    name: (p) => p.name,
+    price: (p) => p.price,
+    created_at: (p) => dateValue(p.created_at),
+  });
 
   /** Filtra en el navegador por nombre, código o marca. */
   readonly filtered = computed(() =>
     this.products().filter((p) => matchesSearch(this.search(), p.name, p.code, p.brand)),
   );
+
+  /** Lista filtrada y ordenada (antes de paginar). */
+  readonly sorted = computed(() => this.sort.apply(this.filtered()));
+
+  /** Solo la página actual. */
+  readonly paged = computed(() => paginate(this.sorted(), this.page()));
 
   constructor() {
     this.load();
@@ -48,6 +67,18 @@ export class ProductsListComponent {
       },
       error: () => this.loading.set(false),
     });
+  }
+
+  /** Al buscar se regresa a la primera página. */
+  onSearch(term: string): void {
+    this.search.set(term);
+    this.page.set(1);
+  }
+
+  /** Al ordenar se regresa a la primera página. */
+  sortBy(key: SortKey): void {
+    this.sort.toggle(key);
+    this.page.set(1);
   }
 
   openForm(product?: Product): void {

@@ -86,6 +86,7 @@ src/
     shared/                             -> piezas reutilizables entre módulos
       components/
         modal/                          -> <app-modal>: estructura común de todos los modales
+        pager/                          -> <app-pager>: «Mostrando 1–8 de N» y botones de página
         alert-dialog/                   -> modal de aviso/confirmación y sus tipos
         stat-card/                      -> <app-stat-card>: tarjeta de resumen
         skeleton/                       -> <app-skeleton>: bloque de carga animado
@@ -94,7 +95,9 @@ src/
       utils/
         download.ts                     -> saveBlob(): descarga PDF/Excel con el nombre del backend
         form-errors.ts                  -> applyServerErrors(): errores 422 → controles del formulario
+        paginate.ts                     -> paginate() y PAGE_SIZE (8 por página)
         search.ts                       -> matchesSearch(): búsqueda sin acentos ni mayúsculas
+        sort.ts                         -> TableSort (orden por columna) y dateValue()
     features/                           -> una carpeta por módulo
       auth/login/                       -> pantalla de login
       auth/forgot-password/             -> recuperación de contraseña
@@ -103,7 +106,7 @@ src/
       products/
         products.service.ts             -> llamadas a /products
         product.model.ts                -> Product, ProductPayload
-        products-list/                  -> tabla, buscador, acciones y descargas
+        products-list/                  -> tabla, buscador, orden, paginación, acciones y descargas
         product-form/                   -> alta y edición (modal)
         product-detail/                 -> detalle (modal)
       profiles/                         -> misma estructura: profiles-list, profile-form, profile-detail
@@ -268,6 +271,7 @@ this.alert.showAlert({
 | `<app-stat-card>` | `label`, `value`, `hint`, `highlight`, `loading` | Tarjeta de resumen (total de productos, usuarios, perfiles y movimientos). Con `loading` el número se muestra como skeleton |
 | `<app-skeleton>` | `width`, `height`, `radius` | Bloque gris animado que ocupa el lugar del contenido mientras carga. La animación se apaga con `prefers-reduced-motion` |
 | `<app-table-skeleton>` | `rows` (5), `columns` (5) | Tabla de carga de los listados |
+| `<app-pager>` | `[(page)]` (`model`), `total`, `pageSize` (8), `label` | Pie de los listados: «Mostrando 1–8 de 20 productos», Anterior, hasta 5 números y Siguiente. Si la página actual deja de existir (por ejemplo, al eliminar el último registro), regresa a la última con un `effect` |
 
 **Estados de carga:**
 
@@ -282,12 +286,17 @@ this.alert.showAlert({
 | `saveBlob(res, nombreRespaldo)` | `shared/utils/download.ts` | Descarga un archivo pedido con `responseType: 'blob'` y `observe: 'response'`. Usa el nombre del header `Content-Disposition` (`productos-20261207-012621.pdf`); si no llega, usa el de respaldo |
 | `applyServerErrors(form, err)` | `shared/utils/form-errors.ts` | Pone cada error 422 de Laravel (`errors.campo[0]`) en el control con el mismo nombre, como error `server`. La plantilla lo muestra con `getError('server')` |
 | `matchesSearch(term, ...valores)` | `shared/utils/search.ts` | `true` si algún valor contiene el término, sin importar acentos ni mayúsculas. Lo usan los buscadores de productos, usuarios y perfiles (`computed` sobre la lista ya cargada) |
+| `paginate(items, page)` | `shared/utils/paginate.ts` | Devuelve solo los elementos de la página (`PAGE_SIZE` = 8) |
+| `new TableSort<T, K>(valores)` | `shared/utils/sort.ts` | Orden por columna con signals (`key`, `direction`). `toggle(col)`: asc → desc → sin orden; `apply(lista)`: copia ordenada (números restando, textos con `Intl.Collator('es')`); `ariaSort(col)`: valor de `aria-sort` del encabezado |
+| `dateValue('DD/MM/YYYY HH:MM')` | `shared/utils/sort.ts` | Convierte la fecha de la API en timestamp para ordenarla cronológicamente |
+
+**Flujo de los listados** (productos, usuarios y perfiles): `lista → filtered (buscador) → sorted (TableSort) → paged (paginate)`, cada paso un `computed`. Buscar u ordenar regresa a la página 1.
 
 ## Estilos
 
 - **Tema claro de Angular Material** definido en `styles.scss` con `mat.theme` (paleta amarilla, fuente Inter) y `mat.dialog-overrides` (fondo blanco, esquinas de 16px, sin el tope de 560px de M3). No se usa un tema precompilado.
 - **`styles.scss`** define las variables de la marca (`--tap-yellow`, `--bg`, `--border`, `--danger-bg`, `--radius-btn`…) y las clases globales:
-  - página y listados: `.page`, `.stats`, `.search`, `.card`, `.card-header`, `.table`, `.table-footer`, `.chip`;
+  - página y listados: `.page`, `.stats`, `.search`, `.card`, `.card-header`, `.table`, `.table-footer`, `.chip`, `.pager`; encabezados ordenables con `.sort-btn` (la flecha ↕ ↑ ↓ sale de `th[aria-sort]` por CSS);
   - botones: `.btn` (`-primary`, `-soft`, `-neutral`, `-danger`, `-danger-solid`, `-sm`) y `.is-loading`;
   - contenido de modales: `.modal-box`, `.info-grid`, `.modal-hero`, `.field`, `.input`, `.input-group`, `.field-error`, `.upload`, `.option-card`, `.detail-fields`, `.danger-box`, `.compare`.
 - Las clases de los modales son globales porque el CSS encapsulado de `<app-modal>` no alcanza el contenido proyectado.
@@ -302,7 +311,7 @@ this.alert.showAlert({
 | Recuperar contraseña | ✅ Pide el correo, muestra el 422 en el campo y el mensaje de éxito |
 | Layout (Shell) | ✅ Menú por permisos, encabezado con título por ruta, tarjeta del usuario (foto, nombre, perfiles) que abre Mi cuenta, cerrar sesión |
 | Mi cuenta | ✅ Edita nombre, teléfono y foto; cambia la contraseña con la actual y confirmación |
-| Productos | ✅ Tarjeta de total, buscador, tabla (código, nombre, precio, fecha), Ver / Editar / Eliminar en modal, alta, descarga PDF y Excel |
-| Usuarios | ✅ Tarjeta de total, buscador, tabla (código, usuario, nombre, perfil, fecha), Detalle / Editar / Eliminar, alta con foto y perfiles, descarga PDF y Excel |
-| Perfiles | ✅ Tarjeta de total, buscador, tabla (código, nombre, fecha), detalle en modal con secciones, Editar / Eliminar, alta con secciones, descarga PDF y Excel |
+| Productos | ✅ Tarjeta de total, buscador, tabla (código, nombre, precio, fecha) con orden por columna y paginación, Ver / Editar / Eliminar en modal, alta, descarga PDF y Excel |
+| Usuarios | ✅ Tarjeta de total, buscador, tabla (código, usuario, nombre, perfil, fecha) con orden por columna (menos perfil) y paginación, Detalle / Editar / Eliminar, alta con foto y perfiles, descarga PDF y Excel |
+| Perfiles | ✅ Tarjeta de total, buscador, tabla (código, nombre, fecha) con orden por columna y paginación, detalle en modal con secciones, Editar / Eliminar, alta con secciones, descarga PDF y Excel |
 | Bitácora | ✅ Tarjeta de movimientos, filtro por módulo, tabla paginada y comparación anterior/actual en modal |

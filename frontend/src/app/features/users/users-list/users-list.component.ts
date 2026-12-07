@@ -11,10 +11,15 @@ import { finalize, firstValueFrom } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { StatCardComponent } from '../../../shared/components/stat-card/stat-card.component';
 import { TableSkeletonComponent } from '../../../shared/components/table-skeleton/table-skeleton.component';
+import { PagerComponent } from '../../../shared/components/pager/pager.component';
+import { paginate } from '../../../shared/utils/paginate';
+import { TableSort, dateValue } from '../../../shared/utils/sort';
+
+type SortKey = 'code' | 'email' | 'name' | 'created_at';
 
 @Component({
   selector: 'app-users-list',
-  imports: [StatCardComponent, TableSkeletonComponent],
+  imports: [StatCardComponent, TableSkeletonComponent, PagerComponent],
   templateUrl: './users-list.component.html',
   host: { class: 'page' },
 })
@@ -27,6 +32,14 @@ export class UsersListComponent {
   readonly loading = signal(true);
   readonly downloading = signal<'pdf' | 'excel' | null>(null);
   readonly search = signal('');
+  readonly page = signal(1);
+
+  readonly sort = new TableSort<UserItem, SortKey>({
+    code: (u) => u.code,
+    email: (u) => u.email,
+    name: (u) => u.name,
+    created_at: (u) => dateValue(u.created_at),
+  });
 
   /** Filtra en el navegador por nombre, correo, código o perfil. */
   readonly filtered = computed(() =>
@@ -34,6 +47,12 @@ export class UsersListComponent {
       matchesSearch(this.search(), u.name, u.email, u.code, ...(u.profiles ?? []).map((p) => p.name)),
     ),
   );
+
+  /** Lista filtrada y ordenada (antes de paginar). */
+  readonly sorted = computed(() => this.sort.apply(this.filtered()));
+
+  /** Solo la página actual. */
+  readonly paged = computed(() => paginate(this.sorted(), this.page()));
 
   constructor() {
     this.load();
@@ -48,6 +67,18 @@ export class UsersListComponent {
       },
       error: () => this.loading.set(false),
     });
+  }
+
+  /** Al buscar se regresa a la primera página. */
+  onSearch(term: string): void {
+    this.search.set(term);
+    this.page.set(1);
+  }
+
+  /** Al ordenar se regresa a la primera página. */
+  sortBy(key: SortKey): void {
+    this.sort.toggle(key);
+    this.page.set(1);
   }
 
   openForm(user?: UserItem): void {

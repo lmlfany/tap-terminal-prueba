@@ -1,0 +1,14 @@
+:host {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+// El espacio lo da :host; .table-footer y .pager son globales (styles.scss)
+.table-footer,
+.pager {
+  margin: 0;
+}
