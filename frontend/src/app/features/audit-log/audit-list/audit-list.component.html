@@ -41,9 +41,9 @@
           @for (log of logs(); track log.id) {
             <tr>
               <td>{{ log.created_at }}</td>
-              <td>{{ log.model }}</td>
+              <td>{{ modelLabel(log.model) }}</td>
               <td><span class="chip">{{ log.model_code ?? '—' }}</span></td>
-              <td>{{ actionLabels[log.action] }}</td>
+              <td>{{ actionLabel(log.action) }}</td>
               <td>{{ log.changed_fields.join(', ') || '—' }}</td>
               <td>{{ log.user ?? 'Sistema' }}</td>
               <td>

@@ -1,7 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { ModalComponent } from '../../../shared/components/modal/modal.component';
-import { AuditLog } from '../audit.model';
+import { AuditLog, auditActionLabel, auditModelLabel } from '../audit.model';
 
 /** Nombres legibles de los campos guardados en la bitácora. */
 const FIELD_LABELS: Record<string, string> = {
@@ -11,13 +11,11 @@ const FIELD_LABELS: Record<string, string> = {
   price: 'Precio',
   email: 'Correo',
   phone: 'Teléfono',
-  photo_path: 'Foto de perfil',
+  photo: 'Foto de perfil',
   profile_ids: 'Perfiles',
   sections: 'Secciones',
+  password: 'Contraseña',
 };
-
-const MODEL_LABELS: Record<string, string> = { Product: 'Productos', User: 'Usuarios', Profile: 'Perfiles' };
-const ACTION_LABELS: Record<AuditLog['action'], string> = { created: 'Alta', updated: 'Actualización', deleted: 'Baja' };
 
 /** Compara lado a lado la información anterior con la actual. */
 @Component({
@@ -80,11 +78,11 @@ const ACTION_LABELS: Record<AuditLog['action'], string> = { created: 'Alta', upd
 })
 export class AuditChangesComponent {
   readonly log = inject<AuditLog>(MAT_DIALOG_DATA);
-  readonly module = MODEL_LABELS[this.log.model] ?? this.log.model;
-  readonly action = ACTION_LABELS[this.log.action];
+  readonly module = auditModelLabel(this.log.model);
+  readonly action = auditActionLabel(this.log.action);
 
   readonly rows = computed(() => {
-    const hidden = ['_id', 'id', 'created_at', 'updated_at', 'password', 'remember_token'];
+    const hidden = ['_id', 'id', 'created_at', 'updated_at', 'remember_token'];
     const keys = new Set([...Object.keys(this.log.before ?? {}), ...Object.keys(this.log.after ?? {})]);
 
     return [...keys]

@@ -11,7 +11,7 @@ export interface Profile {
   created_at: string;
 }
 
-/** Texto de apoyo de cada sección en los modales (solo presentación). */
+/** Descripción de cada sección en los modales. */
 export const SECTION_DESCRIPTIONS: Record<string, string> = {
   productos: 'Catálogo, consulta y administración de productos.',
   usuarios: 'Directorio y gestión de cuentas.',

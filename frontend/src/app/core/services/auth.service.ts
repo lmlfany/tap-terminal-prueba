@@ -76,7 +76,7 @@ export class AuthService {
     return this.http.post<{ message: string }>(`${this.api}/auth/forgot-password`, { email });
   }
 
-  /** Mi cuenta: nombre y teléfono. Refresca el usuario de la sesión. */
+  /** Mi cuenta: actualiza nombre y teléfono. */
   updateAccount(payload: AccountPayload): Observable<User> {
     return this.http.put<ApiResponse<User>>(`${this.api}/auth/me`, payload).pipe(
       map((res) => res.data),
@@ -84,7 +84,7 @@ export class AuthService {
     );
   }
 
-  /** Mi cuenta: foto de perfil (form-data). */
+  /** Mi cuenta: cambia la foto. */
   updatePhoto(photo: File): Observable<User> {
     const body = new FormData();
     body.append('photo', photo);
@@ -94,7 +94,7 @@ export class AuthService {
     );
   }
 
-  /** Mi cuenta: cambia la contraseña; el backend cierra las demás sesiones. */
+  /** Mi cuenta: cambia la contraseña. */
   changePassword(payload: ChangePasswordPayload) {
     return this.http.put<{ message: string }>(`${this.api}/auth/me/password`, payload);
   }

@@ -2,7 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
 import { AuditChangesComponent } from '../audit-changes/audit-changes.component';
-import { AuditLog } from '../audit.model';
+import { AuditLog, auditActionLabel, auditModelLabel } from '../audit.model';
 import { AuditService } from '../audit.service';
 import { StatCardComponent } from '../../../shared/components/stat-card/stat-card.component';
 
@@ -23,11 +23,8 @@ export class AuditListComponent {
   readonly total = signal(0);
   model = '';
 
-  readonly actionLabels: Record<AuditLog['action'], string> = {
-    created: 'Alta',
-    updated: 'Cambio',
-    deleted: 'Baja',
-  };
+  readonly actionLabel = auditActionLabel;
+  readonly modelLabel = auditModelLabel;
 
   constructor() {
     this.load();

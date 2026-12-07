@@ -4,7 +4,7 @@ import { MatIconModule } from '@angular/material/icon';
 
 export type ModalSize = 'sm' | 'md' | 'lg' | 'xl' | 'xxl';
 
-/** Ancho de cada tamaño; el alto se ajusta al contenido (con scroll en el cuerpo). */
+/** Ancho de cada tamaño. */
 const SIZES: Record<ModalSize, string> = {
   sm: '380px',
   md: '480px',
@@ -13,15 +13,7 @@ const SIZES: Record<ModalSize, string> = {
   xxl: '900px',
 };
 
-/**
- * Estructura común de los modales: encabezado, cuerpo con scroll y área de acciones.
- * Se usa dentro de un componente abierto con MatDialog.
- *
- * <app-modal size="lg" eyebrow="Productos" title="Nuevo producto" subtitle="...">
- *   ...cuerpo...
- *   <ng-container modal-actions>...botones...</ng-container>
- * </app-modal>
- */
+/** Estructura común de los modales: encabezado, cuerpo y acciones. */
 @Component({
   selector: 'app-modal',
   imports: [MatDialogModule, MatIconModule],

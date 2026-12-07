@@ -29,7 +29,7 @@ export class AccountDialogComponent implements OnDestroy {
   readonly savingPassword = signal(false);
   readonly preview = signal<string | null>(this.auth.user()?.photo_url ?? null);
   readonly fileName = signal<string | null>(null);
-  /** La foto no es un control del formulario: su error 422 se guarda aparte. */
+  /** Error de validación de la foto. */
   readonly photoError = signal<string | null>(null);
   private photo: File | null = null;
   private objectUrl: string | null = null;
@@ -59,7 +59,7 @@ export class AccountDialogComponent implements OnDestroy {
     this.preview.set(this.objectUrl ?? this.auth.user()?.photo_url ?? null);
   }
 
-  /** Guarda nombre y teléfono; si eligió foto, la sube después (en orden, para no pisar la respuesta). */
+  /** Guarda nombre, teléfono y, si hay, la foto. */
   saveData(): void {
     if (this.dataForm.invalid) {
       this.dataForm.markAllAsTouched();

@@ -1,10 +1,6 @@
 import { Component, booleanAttribute, input } from '@angular/core';
 
-/**
- * Tarjeta de resumen para el encabezado de los listados.
- *
- * <app-stat-card label="Productos registrados" [value]="total()" hint="Catálogo actualizado" highlight />
- */
+/** Tarjeta de resumen de los listados. */
 @Component({
   selector: 'app-stat-card',
   templateUrl: './stat-card.component.html',

@@ -15,7 +15,6 @@ export class AlertService {
     const data: AlertData = { icon: 'check_circle', theme: 'green', textButton: 'Aceptar', ...options };
     const ref = this.dialog.open(AlertDialogComponent, {
       data,
-      // Con `detail` el ancho lo pone <app-modal>; el aviso simple es angosto.
       width: options.detail ? undefined : '380px',
       role: 'alertdialog',
       autoFocus: 'dialog',

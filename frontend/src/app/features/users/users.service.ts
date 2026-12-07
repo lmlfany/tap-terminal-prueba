@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { map } from 'rxjs';
+import { map, of, switchMap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ApiResponse } from '../../core/models/api.model';
 import { UserItem, UserPayload } from './user.model';
@@ -23,11 +23,19 @@ export class UsersService {
     return this.http.post<ApiResponse<UserItem>>(this.url, this.toFormData(payload)).pipe(map((r) => r.data));
   }
 
-  /** PHP no lee multipart en PUT: se manda POST con _method=PUT. */
-  update(id: string, payload: UserPayload) {
-    const body = this.toFormData(payload);
-    body.append('_method', 'PUT');
-    return this.http.post<ApiResponse<UserItem>>(`${this.url}/${id}`, body).pipe(map((r) => r.data));
+  /** Edita los datos con PATCH y, si hay foto nueva, la sube aparte. */
+  update(id: string, { photo, ...data }: UserPayload) {
+    return this.http.patch<ApiResponse<UserItem>>(`${this.url}/${id}`, data).pipe(
+      map((r) => r.data),
+      switchMap((user) => (photo ? this.updatePhoto(id, photo) : of(user))),
+    );
+  }
+
+  /** Cambia solo la foto (form-data). */
+  updatePhoto(id: string, photo: File) {
+    const body = new FormData();
+    body.append('photo', photo);
+    return this.http.post<ApiResponse<UserItem>>(`${this.url}/${id}/photo`, body).pipe(map((r) => r.data));
   }
 
   delete(id: string) {
@@ -39,6 +47,7 @@ export class UsersService {
     return this.http.get(`${this.url}/export/${format}`, { responseType: 'blob', observe: 'response' });
   }
 
+  /** Arma el FormData del alta. */
   private toFormData(payload: UserPayload): FormData {
     const data = new FormData();
     data.append('name', payload.name);

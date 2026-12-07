@@ -58,7 +58,7 @@ export class ShellComponent {
     this.auth.logout();
   }
 
-  /** Abre "Mi perfil"; al guardar, AuthService actualiza el usuario y este encabezado se refresca solo. */
+  /** Abre el modal "Mi perfil". */
   openAccount(): void {
     this.dialog.open(AccountDialogComponent);
   }

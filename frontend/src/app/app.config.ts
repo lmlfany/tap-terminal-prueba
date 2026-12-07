@@ -13,7 +13,7 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes, withComponentInputBinding()),
     provideHttpClient(withInterceptors([authInterceptor, errorInterceptor])),
     provideAnimationsAsync(),
-    // Opciones comunes de todos los modales; el ancho lo pone <app-modal size="...">.
+    // Opciones comunes de los modales.
     {
       provide: MAT_DIALOG_DEFAULT_OPTIONS,
       useValue: { ...new MatDialogConfig(), maxWidth: 'calc(100vw - 32px)', maxHeight: 'calc(100vh - 32px)' },

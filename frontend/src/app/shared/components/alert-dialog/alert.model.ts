@@ -3,7 +3,7 @@ export type AlertTheme = 'green' | 'red' | 'yellow';
 /** Nombres de Material Icons que usa el modal. */
 export type AlertIcon = 'check_circle' | 'delete' | 'warning' | 'error' | 'info' | 'logout' | 'mail';
 
-/** Datos del registro afectado; si se mandan, el modal usa el diseño de confirmación detallada. */
+/** Registro afectado para el modal de confirmación detallada. */
 export interface AlertDetail {
   /** Módulo, ej. "Productos". */
   eyebrow: string;

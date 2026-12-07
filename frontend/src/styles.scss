@@ -1,6 +1,6 @@
 @use '@angular/material' as mat;
 
-// Tema claro de Material: modales, inputs y selects sobre fondo blanco.
+// Tema claro de Material.
 html {
   color-scheme: light;
   @include mat.theme((
@@ -11,7 +11,7 @@ html {
   @include mat.dialog-overrides((
     container-color: #FFFFFF,
     container-shape: 16px,
-    // El ancho lo decide <app-modal size="...">; aquí solo se quita el tope de 560px de M3.
+    // Sin tope de ancho.
     container-max-width: calc(100vw - 32px),
     container-small-max-width: calc(100vw - 32px),
   ));
@@ -162,10 +162,7 @@ body {
 
 .empty, .loading { padding: 24px; text-align: center; color: var(--muted); }
 
-// ---------------------------------------------------------------------------
-// Contenido de los modales. La estructura (encabezado, cuerpo, acciones)
-// está en shared/components/modal; aquí va lo que se proyecta dentro.
-// ---------------------------------------------------------------------------
+// Contenido de los modales
 
 // Caja gris clara (código, fecha, resumen del registro)
 .modal-box {
@@ -195,7 +192,7 @@ body {
   p { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
 }
 
-// Modal con varios formularios (ej. Mi perfil): título y botón por sección
+// Secciones de un modal con varios formularios
 .form-section-title {
   margin: 8px 0 16px;
   padding-top: 20px;
@@ -374,7 +371,7 @@ fieldset.field {
   .empty-side { margin: 0; font-size: 13px; color: var(--muted); }
 }
 
-// Botones proyectados en <app-modal> (el estilo del componente no alcanza contenido proyectado).
+// Botones del pie de <app-modal>
 .modal-actions .btn { padding: 12px 16px; font-size: 14px; }
 
 .btn-danger-solid { background: #D93B3B; color: #FFFFFF; }

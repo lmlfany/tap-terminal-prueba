@@ -23,7 +23,7 @@
   color: var(--tap-yellow-text);
 }
 
-// mat-dialog-title se deja por accesibilidad (aria-labelledby), sin su estilo de Material.
+// Título sin el estilo de Material.
 h2.mat-mdc-dialog-title {
   margin: 0;
   padding: 0;
@@ -54,7 +54,7 @@ h2.mat-mdc-dialog-title {
   &:disabled { opacity: 0.6; cursor: default; }
 }
 
-// mat-dialog-content solo aporta el scroll; el espaciado es el del diseño.
+// Cuerpo con scroll.
 .modal-body.mat-mdc-dialog-content {
   padding: 0 28px;
   color: var(--text);
@@ -71,6 +71,6 @@ h2.mat-mdc-dialog-title {
   padding: 20px 0 28px;
 
   &.with-line { border-top: 1px solid var(--border); }
-  // Sin acciones proyectadas no se dibuja el pie.
+  // Sin acciones no se dibuja el pie.
   &:empty { display: none; }
 }
