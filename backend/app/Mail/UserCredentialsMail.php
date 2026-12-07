@@ -30,9 +30,12 @@ class UserCredentialsMail extends Mailable
         );
     }
 
-    /** Vista del correo. */
+    /** Vista del correo; el botón lleva al login del frontend. */
     public function content(): Content
     {
-        return new Content(view: 'emails.user-credentials');
+        return new Content(
+            view: 'emails.user-credentials',
+            with: ['loginUrl' => rtrim(config('app.frontend_url'), '/').'/login'],
+        );
     }
 }
