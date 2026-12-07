@@ -1,0 +1,33 @@
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" routerLink="/">
+      <span class="logo">T</span>
+      <span>TAP Terminal</span>
+    </a>
+
+    <nav>
+      @for (item of menu(); track item.section) {
+        <a [routerLink]="item.path" routerLinkActive="active">
+          <mat-icon aria-hidden="true">{{ item.icon }}</mat-icon>
+          {{ item.label }}
+        </a>
+      }
+    </nav>
+
+    <button class="logout" type="button" (click)="logout()">
+      <mat-icon aria-hidden="true">logout</mat-icon>
+      Cerrar sesión
+    </button>
+  </aside>
+
+  <main class="content">
+    <header class="welcome">
+      <div>
+        <p>Bienvenido</p>
+        <h1>{{ auth.user()?.name }}</h1>
+      </div>
+    </header>
+
+    <router-outlet />
+  </main>
+</div>
