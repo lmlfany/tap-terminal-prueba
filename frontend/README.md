@@ -1,6 +1,6 @@
 # Frontend — Angular 19 + Angular Material
 
-Aplicación web del examen TAP Terminal. Consume la [API del backend](../backend/README.md). Para la descripción general del proyecto, el modelo de datos y las decisiones técnicas, ve el [README principal](../README.md).
+Aplicación web del examen TAP Terminal. Consume la [API del backend](../backend/README.md). Para la descripción general del proyecto y el modelo de datos, ve el [README principal](../README.md).
 
 - [Requisitos](#requisitos)
 - [Instalación](#instalación)

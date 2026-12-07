@@ -1,6 +1,6 @@
 # Backend — API Laravel 11 + MongoDB
 
-API REST del examen TAP Terminal. Para la descripción general del proyecto, el modelo de datos y las decisiones técnicas, ve el [README principal](../README.md).
+API REST del examen TAP Terminal. Para la descripción general del proyecto y el modelo de datos, ve el [README principal](../README.md).
 
 - [Requisitos](#requisitos)
 - [Instalación](#instalación)
