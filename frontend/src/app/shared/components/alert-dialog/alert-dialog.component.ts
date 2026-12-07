@@ -22,7 +22,7 @@ export class AlertDialogComponent {
       await this.options.onConfirm?.();
       if (!this.options.skipClose) this.dialogRef.close(true);
     } catch {
-      // El interceptor ya avisa del error; el modal queda abierto para reintentar.
+      // El error HTTP ya lo muestra el interceptor con su propio modal.
     } finally {
       this.busy.set(false);
     }

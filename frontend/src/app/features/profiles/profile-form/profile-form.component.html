@@ -1,0 +1,35 @@
+<h2 mat-dialog-title>{{ profile ? 'Editar perfil' : 'Nuevo perfil' }}</h2>
+
+<form [formGroup]="form" (ngSubmit)="submit()">
+  <mat-dialog-content class="dialog-form">
+    <mat-form-field appearance="outline">
+      <mat-label>Nombre del perfil</mat-label>
+      <input matInput formControlName="name" />
+      @if (form.controls.name.hasError('required')) { <mat-error>El nombre es obligatorio.</mat-error> }
+      @if (form.controls.name.hasError('server')) { <mat-error>{{ form.controls.name.getError('server') }}</mat-error> }
+    </mat-form-field>
+
+    <fieldset class="sections">
+      <legend>Secciones con acceso</legend>
+      @for (s of availableSections(); track s.key) {
+        <mat-checkbox [checked]="isChecked(s.key)" (change)="toggle(s.key, $event.checked)">
+          {{ s.name }}
+        </mat-checkbox>
+      }
+    </fieldset>
+
+    @if (form.controls.sections.touched && form.controls.sections.value.length === 0) {
+      <p class="field-error">Selecciona al menos una sección.</p>
+    }
+    @if (form.controls.sections.hasError('server')) {
+      <p class="field-error">{{ form.controls.sections.getError('server') }}</p>
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button class="btn btn-neutral" type="button" mat-dialog-close>Cancelar</button>
+    <button class="btn btn-primary" type="submit" [disabled]="saving()">
+      {{ saving() ? 'Guardando…' : 'Guardar' }}
+    </button>
+  </mat-dialog-actions>
+</form>
