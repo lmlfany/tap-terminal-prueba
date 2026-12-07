@@ -1,0 +1,60 @@
+<section class="card">
+  <div class="card-header">
+    <div>
+      <small>Historial</small>
+      <h2>Bitácora</h2>
+    </div>
+    <label class="filter">
+      Módulo
+      <select [(ngModel)]="model" (change)="load()">
+        <option value="">Todos</option>
+        <option value="Product">Productos</option>
+        <option value="User">Usuarios</option>
+        <option value="Profile">Perfiles</option>
+      </select>
+    </label>
+  </div>
+
+  @if (loading()) {
+    <p class="loading">Cargando bitácora…</p>
+  } @else if (logs().length === 0) {
+    <p class="empty">Sin movimientos registrados.</p>
+  } @else {
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Módulo</th>
+            <th>Registro</th>
+            <th>Acción</th>
+            <th>Campos</th>
+            <th>Usuario</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (log of logs(); track log.id) {
+            <tr>
+              <td>{{ log.created_at }}</td>
+              <td>{{ log.model }}</td>
+              <td><span class="chip">{{ log.model_code ?? '—' }}</span></td>
+              <td>{{ actionLabels[log.action] }}</td>
+              <td>{{ log.changed_fields.join(', ') || '—' }}</td>
+              <td>{{ log.user ?? 'Sistema' }}</td>
+              <td>
+                <button class="btn btn-sm btn-neutral" type="button" (click)="openChanges(log)">Ver cambios</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pager">
+      <button class="btn btn-neutral" type="button" [disabled]="page() === 1" (click)="load(page() - 1)">Anterior</button>
+      <span>Página {{ page() }} de {{ lastPage() }}</span>
+      <button class="btn btn-neutral" type="button" [disabled]="page() === lastPage()" (click)="load(page() + 1)">Siguiente</button>
+    </div>
+  }
+</section>

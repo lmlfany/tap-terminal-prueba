@@ -42,6 +42,13 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/users/users-list/users-list.component').then((m) => m.UsersListComponent),
       },
+      {
+        path: 'bitacora',
+        canActivate: [sectionGuard],
+        data: { section: 'bitacora' },
+        loadComponent: () =>
+          import('./features/audit-log/audit-list/audit-list.component').then((m) => m.AuditListComponent),
+      },
     ],
   },
   { path: '**', redirectTo: '' },
