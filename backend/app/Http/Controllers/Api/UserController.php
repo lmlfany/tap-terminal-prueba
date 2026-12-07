@@ -13,6 +13,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Symfony\Component\HttpFoundation\Response;
+use App\Http\Requests\User\UpdateUserPhotoRequest;
 
 /** CRUD de usuarios. */
 class UserController extends Controller
@@ -46,6 +47,12 @@ class UserController extends Controller
     public function update(UpdateUserRequest $request, User $user): UserResource
     {
         return new UserResource($this->users->update($user, $request->validated()));
+    }
+
+    /** Cambia la foto de perfil (form-data). */
+    public function updatePhoto(UpdateUserPhotoRequest $request, User $user): UserResource
+    {
+        return new UserResource($this->users->updatePhoto($user, $request->file('photo')));
     }
 
     /** Elimina un usuario; nadie puede eliminarse a sí mismo. */

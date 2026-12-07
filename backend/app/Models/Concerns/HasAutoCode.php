@@ -6,8 +6,7 @@ use App\Services\CodeGenerator;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Asigna un código automático al crear el documento (ej. PRF-0001).
- * El modelo que use este trait debe definir la constante CODE_PREFIX.
+ * Asigna un código al crear (ej. PRF-0001); el modelo define CODE_PREFIX.
  *
  * @mixin Model
  *

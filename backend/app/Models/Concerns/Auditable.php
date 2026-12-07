@@ -7,8 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 
 /**
- * Registra en la bitácora las altas, cambios y bajas del modelo.
- * Nunca guarda la contraseña ni el token de sesión.
+ * Registra altas, cambios y bajas en la bitácora (sin contraseña ni token)
  *
  * @mixin Model
  *

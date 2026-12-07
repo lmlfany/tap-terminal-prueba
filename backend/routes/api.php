@@ -29,6 +29,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::middleware('section:usuarios')->group(function () {
         Route::get('/users/export/{format}', [UserController::class, 'export'])->whereIn('format', ExportService::FORMATS);
+        Route::post('/users/{user}/photo', [UserController::class, 'updatePhoto']);
         Route::apiResource('users', UserController::class);
     });
 

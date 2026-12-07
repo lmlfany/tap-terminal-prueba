@@ -45,22 +45,24 @@ class UserService
         return $user;
     }
 
-    /** Actualiza el usuario; si llega foto nueva, borra la anterior. */
-    public function update(User $user, array $data, ?UploadedFile $photo = null): User
+    /** Actualiza solo los datos enviados. */
+    public function update(User $user, array $data): User
     {
-        $oldPhoto = null;
+        $user->update($data);
 
-        if ($photo) {
-            $oldPhoto = $user->photo;
-            $data['photo'] = $this->storePhoto($photo);
-        }
+        return $user;
+    }
+
+    /** Cambia la foto; la anterior se borra después de guardar. */
+    public function updatePhoto(User $user, UploadedFile $photo): User
+    {
+        $oldPhoto = $user->photo;
+        $path = $this->storePhoto($photo);
 
         try {
-            $user->update($data);
+            $user->update(['photo' => $path]);
         } catch (Throwable $e) {
-            if ($photo) {
-                $this->deletePhoto($data['photo']);
-            }
+            $this->deletePhoto($path);
             throw $e;
         }
 

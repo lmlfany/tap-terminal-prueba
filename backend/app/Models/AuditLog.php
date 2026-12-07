@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model as EloquentModel;
 use MongoDB\Laravel\Eloquent\Model;
+
 /** Bitácora: estado anterior y actual de cada documento modificado. */
 class AuditLog extends Model
 {
