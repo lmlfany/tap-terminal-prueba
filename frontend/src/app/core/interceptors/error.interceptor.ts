@@ -36,7 +36,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
           title: 'Ocurrió un error',
           text: error.status === 0
             ? 'No se pudo conectar con el servidor.'
-            : 'Ocurrió un error en el servidor. Intenta de nuevo.',
+            : (error.error?.message ?? 'Ocurrió un error en el servidor. Intenta de nuevo.'),
         });
       }
 

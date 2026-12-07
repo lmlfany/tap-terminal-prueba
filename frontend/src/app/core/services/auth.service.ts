@@ -70,6 +70,11 @@ export class AuthService {
     this.sections.set([]);
   }
 
+  /** Ajusta la ruta a la que definiste en routes/api.php. */
+  forgotPassword(email: string) {
+    return this.http.post<{ message: string }>(`${this.api}/auth/forgot-password`, { email });
+  }
+
   private setSession(token: string, user: User, sections: string[]): void {
     try {
       localStorage.setItem(this.tokenKey, token);

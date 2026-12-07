@@ -159,7 +159,7 @@ Todos los componentes son **standalone** (sin `NgModule`): cada uno declara en `
 | **401** | Limpia la sesión y manda al login (excepto en el propio login, que muestra su mensaje en el formulario) |
 | **403** | Modal amarillo "Sin permiso" con el mensaje del backend |
 | **422** | No hace nada global: cada formulario pone los errores en sus campos con `applyServerErrors()` |
-| **5xx** | Modal rojo "Ocurrió un error en el servidor" |
+| **5xx** | Modal rojo con el mensaje del backend (por ejemplo, el 503 de recuperar contraseña); si no trae mensaje, "Ocurrió un error en el servidor" |
 | **0** | Modal rojo "No se pudo conectar con el servidor" (backend apagado o bloqueado por CORS) |
 
 El error se vuelve a lanzar (`throwError`), así cada componente puede reaccionar además del aviso global (por ejemplo, dejar de mostrar "Cargando…").
