@@ -12,6 +12,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 
+/** Flujo de auth */
 class AuthController extends Controller
 {
     /** Inicia sesión y devuelve un token Bearer. */

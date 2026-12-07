@@ -9,6 +9,7 @@ use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 use MongoDB\Laravel\Auth\User as Authenticatable;
 
+/** Usuarios */
 class User extends Authenticatable
 {
     use Auditable, HasApiTokens, HasAutoCode, HasFactory, Notifiable;
@@ -61,5 +62,19 @@ class User extends Authenticatable
     public function sectionKeys(): array
     {
         return $this->profiles()->pluck('sections')->flatten()->unique()->values()->all();
+    }
+
+    /** Indica si el usuario tiene asignado el perfil. */
+    public function hasProfile(string $profileId): bool
+    {
+        return in_array($profileId, $this->profile_ids ?? [], true);
+    }
+
+    /** Compara los perfiles sin importar el orden. */
+    public function hasSameProfiles(array $profileIds): bool
+    {
+        $current = $this->profile_ids ?? [];
+
+        return empty(array_diff($profileIds, $current)) && empty(array_diff($current, $profileIds));
     }
 }

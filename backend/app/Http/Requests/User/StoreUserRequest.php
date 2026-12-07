@@ -49,6 +49,12 @@ class StoreUserRequest extends FormRequest
         ];
     }
 
+    /** Nombres de campo en los mensajes. */
+    public function attributes(): array
+    {
+        return ['profile_ids' => 'perfiles'];
+    }
+
     /** Correo en minúsculas y teléfono sin espacios ni guiones. */
     protected function prepareForValidation(): void
     {

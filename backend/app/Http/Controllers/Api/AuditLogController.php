@@ -8,6 +8,7 @@ use App\Models\AuditLog;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
+/** Bitacora*/
 class AuditLogController extends Controller
 {
     /** Lista la bitácora. Filtros opcionales: ?model=Product&model_id=... */

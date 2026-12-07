@@ -12,6 +12,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Symfony\Component\HttpFoundation\Response;
 
+/** CRUD de perfiles y sus secciones*/
 class ProfileController extends Controller
 {
     /** Lista los perfiles. */
@@ -35,8 +36,16 @@ class ProfileController extends Controller
     }
 
     /** Actualiza nombre y secciones. */
-    public function update(ProfileRequest $request, Profile $profile): ProfileResource
+    public function update(ProfileRequest $request, Profile $profile): ProfileResource|JsonResponse
     {
+        // Las secciones de un perfil propio no se tocan: ni escalar permisos ni quedarse sin acceso
+        if ($request->user()->hasProfile($profile->id)
+            && ! $profile->hasSameSections($request->validated('sections'))) {
+            return response()->json([
+                'message' => 'No puedes cambiar las secciones de un perfil que tienes asignado.',
+            ], 403);
+        }
+
         $profile->update($request->validated());
 
         return new ProfileResource($profile);

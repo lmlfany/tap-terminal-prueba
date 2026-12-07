@@ -6,6 +6,7 @@ use App\Models\Section;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
+/** Perfiles y secciones */
 class ProfileRequest extends FormRequest
 {
     public function authorize(): bool
@@ -25,5 +26,11 @@ class ProfileRequest extends FormRequest
             'sections' => ['required', 'array', 'min:1'],
             'sections.*' => ['string', Rule::in(Section::pluck('key')->all())],
         ];
+    }
+
+    /** Nombres de campo en los mensajes. */
+    public function attributes(): array
+    {
+        return ['sections' => 'secciones', 'sections.*' => 'sección'];
     }
 }

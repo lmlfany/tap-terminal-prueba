@@ -6,6 +6,7 @@ use App\Models\Section;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/** Tabla de perfil con sus secciones */
 class ProfileResource extends JsonResource
 {
     public function toArray(Request $request): array

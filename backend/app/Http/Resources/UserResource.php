@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Storage;
 
+/** Tabla de Usuarios */
 class UserResource extends JsonResource
 {
     /** Los perfiles solo van en el detalle, no en el listado. */

@@ -6,6 +6,7 @@ use App\Models\Concerns\Auditable;
 use App\Models\Concerns\HasAutoCode;
 use MongoDB\Laravel\Eloquent\Model;
 
+/** Productos */
 class Product extends Model
 {
     use Auditable, HasAutoCode;

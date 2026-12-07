@@ -44,8 +44,16 @@ class UserController extends Controller
     }
 
     /** Actualiza solo los campos enviados (JSON). La foto va en POST /users/{id}/photo. */
-    public function update(UpdateUserRequest $request, User $user): UserResource
+    public function update(UpdateUserRequest $request, User $user): UserResource|JsonResponse
     {
+        // Evita que alguien se asigne más permisos o se quite los suyos
+        if ($request->user()->is($user) && $request->has('profile_ids')
+            && ! $user->hasSameProfiles($request->validated('profile_ids'))) {
+            return response()->json([
+                'message' => 'No puedes cambiar tus propios perfiles.',
+            ], 403);
+        }
+
         return new UserResource($this->users->update($user, $request->validated()));
     }
 

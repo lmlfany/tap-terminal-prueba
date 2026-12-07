@@ -87,6 +87,8 @@ Archivo `.env` (se parte de `.env.example`; **nunca se sube al repo**).
 |---|---|---|
 | `APP_URL` | `http://127.0.0.1:8000` | Base de las URLs públicas. **Debe incluir el puerto** de `php artisan serve`; si no, `photo_url` apunta a una dirección incorrecta. |
 | `APP_DEBUG` | `false` | En `true` los errores incluyen `exception`, rutas y `trace`. Solo para desarrollo local. |
+| `APP_LOCALE` | `es` | Idioma de los mensajes de validación y error |
+| `SANCTUM_EXPIRATION` | `480` | Minutos de vida de cada token desde que se emite (480 = 8 horas). Al vencer, la API responde 401 y hay que volver a iniciar sesión. |
 | `DB_CONNECTION` | `mongodb` | Conexión por defecto |
 | `DB_URI` | `mongodb+srv://<usuario>:<password>@<cluster>.mongodb.net/` | Cadena de conexión de Atlas |
 | `DB_DATABASE` | `tap_prueba` | Nombre de la base de datos |
@@ -112,14 +114,15 @@ php artisan db:seed        # datos iniciales (idempotente)
 php artisan migrate:fresh --seed   # borra todo y vuelve a crear
 ```
 
-**Índices** (`database/migrations/..._create_mongodb_indexes.php`):
+**Índices** (`database/migrations/..._create_mongodb_indexes.php` y `..._add_audit_logs_and_profiles_indexes.php`):
 
 | Colección | Índices |
 |---|---|
 | `users` | únicos: `email`, `code` |
-| `profiles` | único: `code` |
+| `profiles` | únicos: `code`, `name` |
 | `products` | único: `code` |
 | `sections` | único: `key` |
+| `audit_logs` | compuesto: `model`, `model_id`, `created_at` (desc); índice: `created_at` (desc) |
 | `personal_access_tokens` | único: `token`; índice: `tokenable_id` |
 
 **Seeder** (`DatabaseSeeder`, usa `firstOrCreate` para poder ejecutarse varias veces):
@@ -204,13 +207,13 @@ storage/app/public/users/                -> fotos de perfil (no se suben al repo
 
 | Código | Cuándo | Body |
 |---|---|---|
-| 401 | Sin token, token inválido o revocado | `{"message": "Unauthenticated."}` |
+| 401 | Sin token, token inválido, revocado o expirado | `{"message": "No autenticado."}` |
 | 403 | El usuario no tiene la sección requerida | `{"message": "No tienes acceso a esta sección."}` |
-| 404 | Ruta o recurso inexistente | `{"message": "No query results for model [App\\Models\\Product] <id>"}` |
+| 404 | Ruta o recurso inexistente | `{"message": "Recurso no encontrado."}` |
 | 409 | Conflicto de negocio (ej. borrar un perfil que tiene usuarios) | `{"message": "..."}` |
 | 422 | Falla la validación del FormRequest | `{"message": "...", "errors": {"campo": ["..."]}}` |
-| 429 | Se superó el límite de peticiones | `{"message": "Too Many Attempts."}` |
-| 500 | Error interno | `{"message": "Server Error"}` (con `APP_DEBUG=false`) |
+| 429 | Se superó el límite de peticiones (incluye la cabecera `Retry-After` en segundos) | `{"message": "Demasiados intentos. Espera un momento e inténtalo de nuevo."}` |
+| 500 | Error interno | `{"message": "Error interno del servidor."}` (con `APP_DEBUG=false`; con `true` incluye el detalle para depurar) |
 
 ---
 
@@ -252,7 +255,7 @@ Todas las rutas con `section:` requieren además el token (`auth:sanctum`): sin 
 
 #### `POST /auth/login`
 
-Inicia sesión con correo y contraseña. Devuelve un token Bearer, el usuario y las claves de las secciones a las que tiene acceso (para armar el menú en el frontend).
+Inicia sesión con correo y contraseña. Devuelve un token Bearer, el usuario y las claves de las secciones a las que tiene acceso (para armar el menú en el frontend). El token vence a los `SANCTUM_EXPIRATION` minutos (8 horas por defecto).
 
 `user` usa el mismo `UserResource` que `GET /users/{id}`: incluye `photo_url`, `profiles` y fechas en `d/m/Y H:i`, sin `password` ni `profile_ids`.
 
@@ -305,9 +308,9 @@ Inicia sesión con correo y contraseña. Devuelve un token Bearer, el usuario y 
 Falta `password`:
 ```json
 {
-    "message": "The password field is required.",
+    "message": "El campo contraseña es obligatorio.",
     "errors": {
-        "password": ["The password field is required."]
+        "password": ["El campo contraseña es obligatorio."]
     }
 }
 ```
@@ -315,9 +318,9 @@ Falta `password`:
 Falta `email`:
 ```json
 {
-    "message": "The email field is required.",
+    "message": "El campo correo electrónico es obligatorio.",
     "errors": {
-        "email": ["The email field is required."]
+        "email": ["El campo correo electrónico es obligatorio."]
     }
 }
 ```
@@ -325,10 +328,10 @@ Falta `email`:
 Body vacío (cuando hay varios errores, `message` muestra el primero y cuántos más hay):
 ```json
 {
-    "message": "The email field is required. (and 1 more error)",
+    "message": "El campo correo electrónico es obligatorio. (y 1 error más)",
     "errors": {
-        "email": ["The email field is required."],
-        "password": ["The password field is required."]
+        "email": ["El campo correo electrónico es obligatorio."],
+        "password": ["El campo contraseña es obligatorio."]
     }
 }
 ```
@@ -336,7 +339,7 @@ Body vacío (cuando hay varios errores, `message` muestra el primero y cuántos 
 **429 Too Many Requests**: más de 5 peticiones en un minuto desde la misma IP. Cuentan todas, también las que fallan por validación o credenciales.
 ```json
 {
-    "message": "Too Many Attempts."
+    "message": "Demasiados intentos. Espera un momento e inténtalo de nuevo."
 }
 ```
 > Con `APP_DEBUG=true` (desarrollo), esta y otras respuestas de error incluyen además `exception`, `file`, `line` y `trace`.
@@ -372,7 +375,7 @@ Devuelve el usuario autenticado y sus secciones. El frontend lo usa para reconst
 **401 Unauthorized**: sin token, token inválido o revocado.
 ```json
 {
-    "message": "Unauthenticated."
+    "message": "No autenticado."
 }
 ```
 
@@ -396,7 +399,7 @@ Revoca **solo el token actual**: lo elimina de `personal_access_tokens`. Los tok
 **401 Unauthorized**: sin token, token inválido o ya revocado.
 ```json
 {
-    "message": "Unauthenticated."
+    "message": "No autenticado."
 }
 ```
 
@@ -427,9 +430,9 @@ Recuperación de contraseña. Si el correo está registrado, genera una **contra
 **422**: falta el correo o no tiene formato válido.
 ```json
 {
-    "message": "The email field must be a valid email address.",
+    "message": "El campo correo electrónico no es un correo válido.",
     "errors": {
-        "email": ["The email field must be a valid email address."]
+        "email": ["El campo correo electrónico no es un correo válido."]
     }
 }
 ```
@@ -437,7 +440,7 @@ Recuperación de contraseña. Si el correo está registrado, genera una **contra
 **429**: más de 3 peticiones en un minuto.
 ```json
 {
-    "message": "Too Many Attempts."
+    "message": "Demasiados intentos. Espera un momento e inténtalo de nuevo."
 }
 ```
 
@@ -515,11 +518,11 @@ Crea un producto. `code` y `created_at` se generan solos. Registra un `created` 
 **422**: body vacío.
 ```json
 {
-    "message": "The name field is required. (and 2 more errors)",
+    "message": "El campo nombre es obligatorio. (y 2 errores más)",
     "errors": {
-        "name": ["The name field is required."],
-        "brand": ["The brand field is required."],
-        "price": ["The price field is required."]
+        "name": ["El campo nombre es obligatorio."],
+        "brand": ["El campo marca es obligatorio."],
+        "price": ["El campo precio es obligatorio."]
     }
 }
 ```
@@ -537,9 +540,9 @@ Crea un producto. `code` y `created_at` se generan solos. Registra un `created` 
 **422**: más de 2 decimales (`12.345`).
 ```json
 {
-    "message": "The price field must have 0-2 decimal places.",
+    "message": "El campo precio debe tener 0-2 cifras decimales.",
     "errors": {
-        "price": ["The price field must have 0-2 decimal places."]
+        "price": ["El campo precio debe tener 0-2 cifras decimales."]
     }
 }
 ```
@@ -547,11 +550,11 @@ Crea un producto. `code` y `created_at` se generan solos. Registra un `created` 
 **422**: precio no numérico (`"abc"`).
 ```json
 {
-    "message": "The price field must be a number. (and 1 more error)",
+    "message": "El campo precio debe ser numérico. (y 1 error más)",
     "errors": {
         "price": [
-            "The price field must be a number.",
-            "The price field must have 0-2 decimal places."
+            "El campo precio debe ser numérico.",
+            "El campo precio debe tener 0-2 cifras decimales."
         ]
     }
 }
@@ -564,7 +567,7 @@ Detalle de un producto. **200** con `{"data": {...}}`, igual que en el alta.
 **404 Not Found**
 ```json
 {
-    "message": "No query results for model [App\\Models\\Product] 6751f0c2a1b2c3d4e5f60099"
+    "message": "Recurso no encontrado."
 }
 ```
 
@@ -662,10 +665,10 @@ En la respuesta, `sections` trae la clave **y el nombre** de cada sección, list
 **422**: body vacío.
 ```json
 {
-    "message": "The name field is required. (and 1 more error)",
+    "message": "El campo nombre es obligatorio. (y 1 error más)",
     "errors": {
-        "name": ["The name field is required."],
-        "sections": ["The sections field is required."]
+        "name": ["El campo nombre es obligatorio."],
+        "sections": ["El campo secciones es obligatorio."]
     }
 }
 ```
@@ -673,9 +676,9 @@ En la respuesta, `sections` trae la clave **y el nombre** de cada sección, list
 **422**: nombre repetido.
 ```json
 {
-    "message": "The name has already been taken.",
+    "message": "El campo nombre ya ha sido registrado.",
     "errors": {
-        "name": ["The name has already been taken."]
+        "name": ["El campo nombre ya ha sido registrado."]
     }
 }
 ```
@@ -683,9 +686,9 @@ En la respuesta, `sections` trae la clave **y el nombre** de cada sección, list
 **422**: sección inexistente (`"sections": ["ventas"]`).
 ```json
 {
-    "message": "The selected sections.0 is invalid.",
+    "message": "El campo sección no está en la lista de valores permitidos.",
     "errors": {
-        "sections.0": ["The selected sections.0 is invalid."]
+        "sections.0": ["El campo sección no está en la lista de valores permitidos."]
     }
 }
 ```
@@ -693,9 +696,9 @@ En la respuesta, `sections` trae la clave **y el nombre** de cada sección, list
 **422**: arreglo vacío (`"sections": []`). Un arreglo vacío cuenta como campo faltante.
 ```json
 {
-    "message": "The sections field is required.",
+    "message": "El campo secciones es obligatorio.",
     "errors": {
-        "sections": ["The sections field is required."]
+        "sections": ["El campo secciones es obligatorio."]
     }
 }
 ```
@@ -707,6 +710,13 @@ Detalle para el modal: código, nombre, fecha de creación y secciones relaciona
 #### `PUT /profiles/{id}`
 
 Actualiza nombre y secciones, con las mismas validaciones del alta. **200** con `{"data": {...}}`. Registra un `updated` en la bitácora.
+
+**403 Forbidden**: el usuario intenta cambiar las secciones de un perfil que él mismo tiene asignado. Sí puede cambiarle el nombre o reenviar las mismas secciones en otro orden.
+```json
+{
+    "message": "No puedes cambiar las secciones de un perfil que tienes asignado."
+}
+```
 
 #### `DELETE /profiles/{id}`
 
@@ -841,7 +851,7 @@ Detalle: usuario (correo), nombre, teléfono, foto y **perfiles relacionados** (
 **404 Not Found**
 ```json
 {
-    "message": "No query results for model [App\\Models\\User] 6751f0c2a1b2c3d4e5f60099"
+    "message": "Recurso no encontrado."
 }
 ```
 
@@ -855,11 +865,18 @@ Actualiza **solo los campos que se envían** (body en JSON). Registra un `update
 }
 ```
 
-**200** con `{"data": {...}}`; **404** si no existe; **422** con los mismos mensajes del alta para los campos enviados (por ejemplo, `"name": ""` → `The name field is required.`).
+**200** con `{"data": {...}}`; **404** si no existe; **422** con los mismos mensajes del alta para los campos enviados (por ejemplo, `"name": ""` → `El campo nombre es obligatorio.`).
 
 - Para quitar el teléfono: `"phone": null`. Para quitar todos los perfiles: `"profile_ids": []`.
 - `PUT /users/{id}` apunta al mismo método (lo registra `apiResource`), pero se documenta `PATCH` porque la operación es parcial.
 - Solo JSON: un `PATCH` en `form-data` llega vacío a PHP. La foto se cambia con el endpoint siguiente.
+
+**403 Forbidden**: el usuario intenta cambiar sus propios `profile_ids`. Sí puede editar su nombre, correo o teléfono, y reenviar los mismos perfiles (en cualquier orden) no cuenta como cambio.
+```json
+{
+    "message": "No puedes cambiar tus propios perfiles."
+}
+```
 
 #### `POST /users/{id}/photo`
 

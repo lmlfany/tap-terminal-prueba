@@ -4,6 +4,7 @@ namespace App\Http\Requests\Product;
 
 use Illuminate\Foundation\Http\FormRequest;
 
+/** Productos */
 class ProductRequest extends FormRequest
 {
     public function authorize(): bool
@@ -25,5 +26,11 @@ class ProductRequest extends FormRequest
         return [
             'price.max' => 'El precio debe tener máximo 3 dígitos.',
         ];
+    }
+
+    /** Nombres de campo en los mensajes. */
+    public function attributes(): array
+    {
+        return ['brand' => 'marca'];
     }
 }
