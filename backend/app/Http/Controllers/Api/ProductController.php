@@ -6,10 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Product\ProductRequest;
 use App\Http\Resources\ProductResource;
 use App\Models\Product;
+use App\Services\ExportService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-use App\Services\ExportService;
 use Symfony\Component\HttpFoundation\Response;
+
 class ProductController extends Controller
 {
     /** Lista los productos, del más reciente al más antiguo. */

@@ -7,10 +7,11 @@ use App\Http\Requests\Profile\ProfileRequest;
 use App\Http\Resources\ProfileResource;
 use App\Models\Profile;
 use App\Models\User;
+use App\Services\ExportService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-use App\Services\ExportService;
 use Symfony\Component\HttpFoundation\Response;
+
 class ProfileController extends Controller
 {
     /** Lista los perfiles. */
@@ -54,6 +55,7 @@ class ProfileController extends Controller
 
         return response()->json(['message' => 'Perfil eliminado.']);
     }
+
     /** Descarga el listado de perfiles en PDF o Excel. */
     public function export(string $format, ExportService $exports): Response
     {

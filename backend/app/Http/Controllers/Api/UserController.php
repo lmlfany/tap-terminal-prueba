@@ -7,12 +7,13 @@ use App\Http\Requests\User\StoreUserRequest;
 use App\Http\Requests\User\UpdateUserRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
+use App\Services\ExportService;
 use App\Services\UserService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-use App\Services\ExportService;
 use Symfony\Component\HttpFoundation\Response;
+
 /** CRUD de usuarios. */
 class UserController extends Controller
 {
