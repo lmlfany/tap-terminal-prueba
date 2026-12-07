@@ -6,10 +6,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * Permite el acceso solo si alguno de los perfiles del usuario incluye la sección.
- * Uso en rutas: ->middleware('section:productos')
- */
+/** Middleware section:<clave>: 403 si ningún perfil del usuario tiene la sección. */
 class EnsureSectionAccess
 {
     public function handle(Request $request, Closure $next, string $section): Response

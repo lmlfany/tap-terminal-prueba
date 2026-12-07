@@ -42,16 +42,10 @@ class UserController extends Controller
         return new UserResource($user);
     }
 
-    /** Actualiza el usuario (con foto: POST + _method=PUT). */
+    /** Actualiza solo los campos enviados (JSON). La foto va en POST /users/{id}/photo. */
     public function update(UpdateUserRequest $request, User $user): UserResource
     {
-        $user = $this->users->update(
-            $user,
-            $request->safe()->except('photo'),
-            $request->file('photo'),
-        );
-
-        return new UserResource($user);
+        return new UserResource($this->users->update($user, $request->validated()));
     }
 
     /** Elimina un usuario; nadie puede eliminarse a sí mismo. */

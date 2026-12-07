@@ -15,10 +15,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 trait HasAutoCode
 {
-    /**
-     * Laravel ejecuta automáticamente los métodos boot{NombreDelTrait}
-     * al arrancar el modelo; aquí se registra el evento "creating".
-     */
+    /** Asigna el código al crear el documento. */
     protected static function bootHasAutoCode(): void
     {
         static::creating(function ($model) {

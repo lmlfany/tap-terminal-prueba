@@ -4,10 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model as EloquentModel;
 use MongoDB\Laravel\Eloquent\Model;
-
-/**
- * Registro de cambios: guarda el estado anterior y el actual de cada documento.
- */
+/** Bitácora: estado anterior y actual de cada documento modificado. */
 class AuditLog extends Model
 {
     public const UPDATED_AT = null;

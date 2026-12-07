@@ -2,14 +2,16 @@
 
 namespace App\Http\Requests\User;
 
-/** Validación de la edición: igual que el alta, pero la foto es opcional. */
+use Illuminate\Support\Arr;
+
+/** Edición parcial: reglas del alta, todas opcionales y sin foto. */
 class UpdateUserRequest extends StoreUserRequest
 {
     public function rules(): array
     {
-        return [
-            ...parent::rules(),
-            'photo' => ['nullable', ...self::PHOTO_RULES],
-        ];
+        return array_map(
+            fn (array $rules) => ['sometimes', ...$rules],
+            Arr::except(parent::rules(), 'photo'),
+        );
     }
 }

@@ -5,9 +5,7 @@ namespace App\Services;
 use Illuminate\Support\Facades\DB;
 use MongoDB\Operation\FindOneAndUpdate;
 
-/**
- * Genera códigos consecutivos legibles (ej. PRD-0001) con un contador atómico.
- */
+/** Códigos consecutivos legibles (ej. PRD-0001) con un contador atómico. */
 class CodeGenerator
 {
     public function next(string $key, string $prefix): string

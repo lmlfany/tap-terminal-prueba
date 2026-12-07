@@ -12,6 +12,9 @@ use Symfony\Component\HttpFoundation\Response;
 /** Descarga de listados en PDF o Excel. */
 class ExportService
 {
+    /** Formatos soportados */
+    public const FORMATS = ['pdf', 'excel'];
+
     /** @param array<string, callable> $columns encabezado => fn ($modelo) => valor */
     public function download(string $format, string $title, array $columns, iterable $items): Response
     {
@@ -29,7 +32,4 @@ class ExportService
             default => throw new InvalidArgumentException("Formato no soportado: {$format}"),
         };
     }
-
-    /** Formatos soportados*/
-    public const FORMATS = ['pdf', 'excel'];
 }

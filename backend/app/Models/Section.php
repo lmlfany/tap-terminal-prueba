@@ -4,10 +4,7 @@ namespace App\Models;
 
 use MongoDB\Laravel\Eloquent\Model;
 
-/**
- * Sección del sistema (productos, usuarios, perfiles).
- * Los perfiles referencian las secciones por su clave (`key`).
- */
+/** Sección del sistema; los perfiles la referencian por su clave (key). */
 class Section extends Model
 {
     protected $connection = 'mongodb';

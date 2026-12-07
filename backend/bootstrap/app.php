@@ -17,7 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'section' => EnsureSectionAccess::class,
         ]);
 
-        // Responde siempre 401 JSON debido a que aun no hay login en el front
+        // API sin ruta "login": responde 401 JSON en vez de redirigir
         $middleware->redirectGuestsTo(fn () => null);
     })
     ->withExceptions(function (Exceptions $exceptions) {
