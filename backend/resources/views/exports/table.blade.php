@@ -28,7 +28,7 @@
             @forelse ($rows as $row)
                 <tr>
                     @foreach ($row as $cell)
-                        <td>{{ $cell }}</td>
+                        <td>{{ is_float($cell) ? number_format($cell, 2) : $cell }}</td>
                     @endforeach
                 </tr>
             @empty

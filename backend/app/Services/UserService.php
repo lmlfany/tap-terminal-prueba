@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Mail\UserCredentialsMail;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -71,6 +72,16 @@ class UserService
         return $user;
     }
 
+    /** Cambia la contraseña (cast "hashed") y revoca los demás tokens; la sesión actual sigue activa. */
+    public function changePassword(User $user, string $password, mixed $keepTokenId = null): void
+    {
+        $user->update(['password' => $password]);
+
+        $user->tokens()
+            ->when($keepTokenId, fn ($query) => $query->where('_id', '!=', $keepTokenId))
+            ->delete();
+    }
+
     /** Elimina el usuario, sus tokens y su foto. */
     public function delete(User $user): void
     {
@@ -82,14 +93,11 @@ class UserService
         $this->deletePhoto($photo);
     }
 
-    /** Envía una contraseña temporal al correo, si está registrado. */
-    public function recoverPassword(string $email): void
+    /** Envía una contraseña temporal al correo registrado; devuelve false si no se pudo enviar. */
+    public function recoverPassword(string $email): bool
     {
-        $user = User::where('email', $email)->first();
-
-        if (! $user) {
-            return;
-        }
+        // el FormRequest ya validó que existe; si lo borraron entre medio, 404
+        $user = User::where('email', $email)->firstOrFail();
 
         $password = Str::password(12);
 
@@ -99,11 +107,16 @@ class UserService
         } catch (Throwable $e) {
             report($e);
 
-            return;
+            return false;
         }
 
-        $user->update(['password' => $password]);
+        // en la bitácora: acción propia y el usuario como autor (la ruta es pública, no hay token)
+        $user->auditAs('password_reset', actor: $user)->update(['password' => $password]);
         $user->tokens()->delete();
+
+        Log::info('Recuperación de contraseña', ['user_id' => (string) $user->getKey()]);
+
+        return true;
     }
 
     /** Envía el correo con usuario y contraseña. */

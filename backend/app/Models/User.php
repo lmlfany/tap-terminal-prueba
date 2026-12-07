@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\HasAutoCode;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
@@ -52,10 +53,31 @@ class User extends Authenticatable
         ];
     }
 
-    /** Perfiles asignados al usuario. */
-    public function profiles()
+    /** Perfiles asignados al usuario (usa los precargados por withProfiles() si existen). */
+    public function profiles(): Collection
     {
+        if ($this->relationLoaded('profiles')) {
+            return $this->getRelation('profiles');
+        }
+
         return Profile::whereIn('_id', $this->profile_ids ?? [])->get();
+    }
+
+    /**
+     * Precarga los perfiles de varios usuarios con una sola consulta (evita N+1 en listados).
+     *
+     * @param  Collection<int, User>  $users
+     * @return Collection<int, User>
+     */
+    public static function withProfiles(Collection $users): Collection
+    {
+        $ids = $users->pluck('profile_ids')->flatten()->filter()->unique()->values()->all();
+        $profiles = Profile::whereIn('_id', $ids)->get()->keyBy(fn (Profile $p) => (string) $p->id);
+
+        return $users->each(fn (User $user) => $user->setRelation(
+            'profiles',
+            $profiles->only($user->profile_ids ?? [])->values(),
+        ));
     }
 
     /** Claves de sección a las que el usuario tiene acceso. */

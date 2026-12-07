@@ -20,10 +20,10 @@ class UserController extends Controller
 {
     public function __construct(private readonly UserService $users) {}
 
-    /** Lista los usuarios, del más reciente al más antiguo. */
+    /** Lista los usuarios con sus perfiles, del más reciente al más antiguo. */
     public function index(): AnonymousResourceCollection
     {
-        return UserResource::collection(User::orderByDesc('created_at')->get());
+        return UserResource::collection(User::withProfiles(User::orderByDesc('created_at')->get()));
     }
 
     /** Crea un usuario y le envía su contraseña por correo. */

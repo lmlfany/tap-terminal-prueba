@@ -57,7 +57,7 @@ class ProductController extends Controller
             'Código' => fn (Product $p) => $p->code,
             'Nombre' => fn (Product $p) => $p->name,
             'Marca' => fn (Product $p) => $p->brand,
-            'Precio' => fn (Product $p) => number_format($p->price, 2),
+            'Precio' => fn (Product $p) => $p->price,
             'Fecha de creación' => fn (Product $p) => $p->created_at?->format('d/m/Y H:i'),
         ], Product::orderByDesc('created_at')->get());
     }

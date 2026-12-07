@@ -19,9 +19,16 @@ class AuditLog extends Model
         'before', 'after', 'changed_fields', 'user_id', 'user_name',
     ];
 
-    public static function record(EloquentModel $model, string $action, ?array $before, ?array $after, array $changed = []): void
-    {
-        $user = auth('sanctum')->user();
+    /** Guarda un registro; el autor es el usuario del token, salvo que se indique otro. */
+    public static function record(
+        EloquentModel $model,
+        string $action,
+        ?array $before,
+        ?array $after,
+        array $changed = [],
+        ?User $actor = null,
+    ): void {
+        $user = $actor ?? auth('sanctum')->user();
 
         static::create([
             'model' => class_basename($model),

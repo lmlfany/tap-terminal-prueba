@@ -48,13 +48,17 @@ class AuthController extends Controller
         return response()->json(['message' => 'Sesión cerrada.']);
     }
 
-    /** Recuperación de contraseña; responde igual exista o no el correo. */
+    /** Recuperación de contraseña: envía una contraseña temporal al correo registrado (503 si falla el envío). */
     public function forgotPassword(ForgotPasswordRequest $request, UserService $users): JsonResponse
     {
-        $users->recoverPassword($request->validated('email'));
+        if (! $users->recoverPassword($request->validated('email'))) {
+            return response()->json([
+                'message' => 'No se pudo enviar el correo. Tu contraseña no cambió; intenta de nuevo más tarde.',
+            ], 503);
+        }
 
         return response()->json([
-            'message' => 'Si el correo está registrado, recibirás tus credenciales en unos minutos.',
+            'message' => 'Te enviamos una contraseña temporal a tu correo.',
         ]);
     }
 }

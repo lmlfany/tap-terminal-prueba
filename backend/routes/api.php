@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AccountController;
 use App\Http\Controllers\Api\AuditLogController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ProductController;
@@ -16,6 +17,11 @@ Route::middleware('auth:sanctum')->group(function () {
     // autentificacion
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
+
+    // mi cuenta (sin middleware de sección: cada quien solo edita sus datos)
+    Route::put('/auth/me', [AccountController::class, 'update']);
+    Route::post('/auth/me/photo', [AccountController::class, 'updatePhoto']);
+    Route::put('/auth/me/password', [AccountController::class, 'updatePassword'])->middleware('throttle:5,1');
 
     // bitacora
     Route::get('/audit-logs', [AuditLogController::class, 'index'])->middleware('section:bitacora');

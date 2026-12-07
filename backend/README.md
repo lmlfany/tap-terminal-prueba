@@ -162,6 +162,7 @@ app/
   Http/
     Controllers/Api/
       AuthController.php                 -> login, me, logout, recuperación de contraseña
+      AccountController.php              -> "Mi cuenta": el usuario logueado edita sus datos, foto y contraseña
       ProductController.php              -> CRUD de productos
       ProfileController.php              -> CRUD de perfiles
       SectionController.php              -> catálogo de secciones
@@ -171,6 +172,8 @@ app/
     Requests/
       Auth/LoginRequest.php
       Auth/ForgotPasswordRequest.php     -> recuperación de contraseña
+      Account/UpdateAccountRequest.php   -> mi cuenta: solo nombre y teléfono (hereda reglas del alta)
+      Account/ChangePasswordRequest.php  -> mi cuenta: contraseña actual + nueva confirmada
       Product/ProductRequest.php
       Profile/ProfileRequest.php
       User/StoreUserRequest.php          -> alta (foto requerida)
@@ -237,6 +240,9 @@ storage/app/public/users/                -> fotos de perfil (no se suben al repo
 |---|---|---|---|
 | POST | [`/auth/login`](#post-authlogin) | Inicia sesión y devuelve el token | Pública · máx. 5 intentos/min |
 | GET | [`/auth/me`](#get-authme) | Usuario autenticado y sus secciones | `auth:sanctum` |
+| PUT | [`/auth/me`](#put-authme) | Mi cuenta: actualiza nombre y teléfono | `auth:sanctum` |
+| POST | [`/auth/me/photo`](#post-authmephoto) | Mi cuenta: cambia la foto de perfil | `auth:sanctum` |
+| PUT | [`/auth/me/password`](#put-authmepassword) | Mi cuenta: cambia la contraseña | `auth:sanctum` · máx. 5 intentos/min |
 | POST | [`/auth/logout`](#post-authlogout) | Revoca el token actual | `auth:sanctum` |
 | POST | [`/auth/forgot-password`](#post-authforgot-password) | Envía una contraseña temporal al correo registrado | Pública · máx. 3 intentos/min |
 | GET | [`/products`](#get-products) | Lista los productos | `section:productos` |
@@ -395,6 +401,61 @@ Devuelve el usuario autenticado y sus secciones. El frontend lo usa para reconst
 
 ---
 
+#### `PUT /auth/me`
+
+"Mi cuenta": el usuario autenticado actualiza **su propio** nombre y teléfono. Siempre actúa sobre el usuario del token (no recibe `id`). `email` y `profile_ids` no están en las reglas: si se envían se ignoran, así nadie cambia su usuario de acceso ni se sube permisos.
+
+- **Autenticación:** `Authorization: Bearer <token>`
+- **Permiso de sección:** ninguno (solo sesión)
+- **Body (JSON, todos opcionales):** `name` (máx. 150), `phone` (E.164, ej. `+525512345678`; `""` o `null` lo borra)
+
+**200 OK**: `{ "data": { ...usuario, igual que GET /users/{id} } }`
+
+**422**: mismas validaciones y mensajes que el alta de usuarios (`UpdateAccountRequest` hereda de `StoreUserRequest`).
+
+---
+
+#### `POST /auth/me/photo`
+
+Cambia **la propia** foto de perfil. `form-data` con un campo `photo` (jpg, jpeg, png o webp, máx. 2 MB). Reutiliza `UpdateUserPhotoRequest` y `UserService::updatePhoto()`: guarda la nueva, actualiza y borra la anterior.
+
+- **Autenticación:** `Authorization: Bearer <token>`
+- **Permiso de sección:** ninguno (solo sesión)
+
+**200 OK**: `{ "data": { ...usuario con el nuevo photo_url } }` · **422**: foto faltante o inválida.
+
+---
+
+#### `PUT /auth/me/password`
+
+Cambia **la propia** contraseña. Guarda la nueva con bcrypt (cast `hashed`) y **revoca los demás tokens** del usuario; el token de esta petición sigue activo. En la bitácora queda un `updated` con `password: "[actualizada]"`.
+
+- **Autenticación:** `Authorization: Bearer <token>`
+- **Permiso de sección:** ninguno · **Límite:** 5 intentos por minuto
+- **Body (JSON):**
+  - `current_password`: requerida; debe ser la contraseña actual (`current_password:sanctum`).
+  - `password`: requerida, mín. 8 con letras y números, distinta de la actual.
+  - `password_confirmation`: igual a `password`.
+
+**200 OK**
+```json
+{
+    "message": "Contraseña actualizada."
+}
+```
+
+**422 Unprocessable Content**: contraseña actual incorrecta.
+```json
+{
+    "message": "La contraseña actual no es correcta.",
+    "errors": {
+        "current_password": ["La contraseña actual no es correcta."]
+    }
+}
+```
+
+---
+
 #### `POST /auth/logout`
 
 Revoca **solo el token actual**: lo elimina de `personal_access_tokens`. Los tokens de otras sesiones del mismo usuario siguen activos.
@@ -421,11 +482,11 @@ Revoca **solo el token actual**: lo elimina de `personal_access_tokens`. Los tok
 
 #### `POST /auth/forgot-password`
 
-Recuperación de contraseña. Si el correo está registrado, genera una **contraseña temporal**, la envía a ese correo con `UserCredentialsMail` (asunto *"Recuperación de contraseña - TAP Terminal"*) y después la guarda con bcrypt. También **revoca todos los tokens** del usuario.
+Recuperación de contraseña. Valida que el correo pertenezca a un usuario, genera una **contraseña temporal**, la envía a ese correo con `UserCredentialsMail` (asunto *"Recuperación de contraseña - TAP Terminal"*) y después la guarda con bcrypt. También **revoca todos los tokens** del usuario.
 
 - **Autenticación:** pública
 - **Límite:** 3 peticiones por minuto por IP (`throttle:3,1`)
-- **Validaciones** (`ForgotPasswordRequest`): `email` requerido, formato de correo, máx. 150. Se busca en minúsculas.
+- **Validaciones** (`ForgotPasswordRequest`): `email` requerido, formato de correo, máx. 150 y **debe existir en `users`** (`Rule::exists`). Se busca en minúsculas. Con `bail`, si el formato es inválido no se consulta la base.
 
 **Request**
 ```json
@@ -434,10 +495,20 @@ Recuperación de contraseña. Si el correo está registrado, genera una **contra
 }
 ```
 
-**200 OK**: misma respuesta **exista o no** el correo, para no revelar qué correos están registrados.
+**200 OK**: el correo está registrado y se envió la contraseña temporal.
 ```json
 {
-    "message": "Si el correo está registrado, recibirás tus credenciales en unos minutos."
+    "message": "Te enviamos una contraseña temporal a tu correo."
+}
+```
+
+**422**: el correo no está registrado.
+```json
+{
+    "message": "No existe un usuario registrado con ese correo.",
+    "errors": {
+        "email": ["No existe un usuario registrado con ese correo."]
+    }
 }
 ```
 
@@ -458,12 +529,19 @@ Recuperación de contraseña. Si el correo está registrado, genera una **contra
 }
 ```
 
-**Flujo interno** (`UserService::recoverPassword`):
+**503**: no se pudo enviar el correo (por ejemplo, el SMTP no responde). La contraseña **no cambia**.
+```json
+{
+    "message": "No se pudo enviar el correo. Tu contraseña no cambió; intenta de nuevo más tarde."
+}
+```
 
-1. Busca el usuario por correo. Si no existe, termina sin hacer nada.
+**Flujo interno** (`UserService::recoverPassword`, devuelve `true` si envió el correo):
+
+1. Busca el usuario por correo (el FormRequest ya validó que existe).
 2. Genera la contraseña temporal con `Str::password(12)`.
-3. **Envía el correo primero.** Si falla, registra el error y no cambia nada: la contraseña anterior sigue funcionando.
-4. Guarda la nueva contraseña (cast `hashed` → bcrypt). La bitácora registra el cambio como `"password": "[actualizada]"`.
+3. **Envía el correo primero.** Si falla, registra el error con `report()` (queda en `storage/logs/laravel.log`, sin la contraseña), devuelve `false` y no cambia nada: la contraseña anterior sigue funcionando y el controlador responde 503.
+4. Guarda la nueva contraseña (cast `hashed` → bcrypt). La bitácora lo registra con la acción **`password_reset`** y el propio usuario como autor (`user_id`/`user_name`), con `"password": "[actualizada]"`.
 5. Revoca todos los tokens: las sesiones abiertas se cierran.
 
 ---
@@ -484,7 +562,7 @@ Requieren `Authorization: Bearer <token>` y la sección **`productos`**. Errores
 
 #### `GET /products`
 
-Lista todos los productos, del más reciente al más antiguo.
+Lista todos los productos, del más reciente al más antiguo. `price` es numérico (`189`, `349.5`, `190.99`): el frontend lo muestra con 2 decimales.
 
 **200 OK**
 ```json
@@ -777,7 +855,7 @@ Antes de validar, el correo se pasa a minúsculas y al teléfono se le quitan es
 
 #### `GET /users`
 
-Lista los usuarios, del más reciente al más antiguo. Para no hacer una consulta por usuario, el listado **no** incluye `profiles`.
+Lista los usuarios con sus perfiles, del más reciente al más antiguo. Los perfiles se precargan con `User::withProfiles()` en **una sola consulta** para todo el listado (no una por usuario).
 
 **200 OK**
 ```json
@@ -790,6 +868,13 @@ Lista los usuarios, del más reciente al más antiguo. Para no hacer una consult
             "name": "Ana López",
             "phone": "+5215512345678",
             "photo_url": "http://127.0.0.1:8000/storage/users/9fQ2kV7rTzL1mXc4bN8sH0aWdE6yUoPi3jKg5RtA.jpg",
+            "profiles": [
+                {
+                    "id": "6751f0c2a1b2c3d4e5f60030",
+                    "code": "PRF-0002",
+                    "name": "Supervisor"
+                }
+            ],
             "created_at": "06/12/2026 10:15"
         }
     ]
@@ -1009,6 +1094,7 @@ Ejemplo: `GET /audit-logs?model=Product&model_id=6751f0c2a1b2c3d4e5f60020`
 |---|---|---|
 | `created` | `null` | documento creado |
 | `updated` | estado anterior | estado nuevo (solo si cambió algo además de `updated_at`) |
+| `password_reset` | estado anterior | estado nuevo con `"password": "[actualizada]"`; el autor es el propio usuario |
 | `deleted` | último estado | `null` |
 
 La contraseña y el `remember_token` nunca se guardan. Si la contraseña cambia, `after.password` vale `"[actualizada]"`.
@@ -1027,7 +1113,7 @@ Descarga el listado completo de un módulo como archivo. `{format}` acepta `pdf`
 
 - **Orden:** del más reciente al más antiguo, igual que el listado.
 - **Fechas:** `DD/MM/YYYY HH:MM`.
-- **Precio:** en Excel queda como número (se puede sumar y filtrar).
+- **Precio:** siempre con 2 decimales (`189.00`). En Excel la celda sigue siendo un número con formato `0.00` (se puede sumar y filtrar); en el PDF se formatea con `number_format`. Aplica a cualquier columna con decimales (`float`), no solo al precio.
 - **Nombre del archivo:** `<módulo>-AAAAMMDD-HHMMSS.pdf|xlsx` (por ejemplo `productos-20261207-012621.pdf`).
 
 **200 OK**: el archivo, con estos headers:

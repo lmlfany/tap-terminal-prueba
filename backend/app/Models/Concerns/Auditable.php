@@ -3,6 +3,7 @@
 namespace App\Models\Concerns;
 
 use App\Models\AuditLog;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 
@@ -19,6 +20,20 @@ trait Auditable
 {
     protected static array $auditExcluded = ['password', 'remember_token', 'updated_at'];
 
+    /** Acción y autor del próximo cambio, cuando no son los de por defecto. */
+    protected ?string $auditAction = null;
+
+    protected ?User $auditActor = null;
+
+    /** Registra el próximo cambio con otra acción y autor (ej. password_reset hecho por el propio usuario). */
+    public function auditAs(string $action, ?User $actor = null): static
+    {
+        $this->auditAction = $action;
+        $this->auditActor = $actor;
+
+        return $this;
+    }
+
     protected static function bootAuditable(): void
     {
         static::created(function ($model) {
@@ -26,6 +41,10 @@ trait Auditable
         });
 
         static::updated(function ($model) {
+            // se usan una sola vez, aunque no haya nada que registrar
+            [$action, $actor] = [$model->auditAction ?? 'updated', $model->auditActor];
+            $model->auditAction = $model->auditActor = null;
+
             $changed = array_keys($model->getChanges());
             $relevant = array_diff($changed, ['updated_at']);
 
@@ -40,7 +59,7 @@ trait Auditable
                 $after['password'] = '[actualizada]';
             }
 
-            AuditLog::record($model, 'updated', $before, $after, $relevant);
+            AuditLog::record($model, $action, $before, $after, $relevant, $actor);
         });
 
         static::deleted(function ($model) {
