@@ -18,7 +18,8 @@ use Illuminate\Support\Arr;
  */
 trait Auditable
 {
-    protected static array $auditExcluded = ['password', 'remember_token', 'updated_at'];
+    /** Fuera de la foto: secretos y metadatos (el id ya va en model_id). */
+    protected static array $auditExcluded = ['_id', 'id', 'password', 'remember_token', 'created_at', 'updated_at'];
 
     /** Acción y autor del próximo cambio, cuando no son los de por defecto. */
     protected ?string $auditAction = null;
