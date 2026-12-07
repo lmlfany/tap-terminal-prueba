@@ -8,7 +8,8 @@ use App\Http\Resources\ProductResource;
 use App\Models\Product;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-
+use App\Services\ExportService;
+use Symfony\Component\HttpFoundation\Response;
 class ProductController extends Controller
 {
     /** Lista los productos, del más reciente al más antiguo. */
@@ -45,5 +46,17 @@ class ProductController extends Controller
         $product->delete();
 
         return response()->json(['message' => 'Producto eliminado.']);
+    }
+
+    /** Descarga el listado de productos en PDF o Excel. */
+    public function export(string $format, ExportService $exports): Response
+    {
+        return $exports->download($format, 'Productos', [
+            'Código' => fn (Product $p) => $p->code,
+            'Nombre' => fn (Product $p) => $p->name,
+            'Marca' => fn (Product $p) => $p->brand,
+            'Precio' => fn (Product $p) => $p->price,
+            'Fecha de creación' => fn (Product $p) => $p->created_at?->format('d/m/Y H:i'),
+        ], Product::orderByDesc('created_at')->get());
     }
 }

@@ -16,6 +16,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::get('/audit-logs', [AuditLogController::class, 'index'])->middleware('section:bitacora');
     Route::middleware('section:productos')->group(function () {
+        Route::get('/products/export/{format}', [ProductController::class, 'export'])
+        ->whereIn('format', ['pdf', 'excel']);
         Route::apiResource('products', ProductController::class);
     });
 
