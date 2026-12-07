@@ -2,7 +2,7 @@
     "info": {
         "_postman_id": "13a8916f-b2df-57a8-b4dc-5b6dd678cbd3",
         "name": "TAP Terminal - Examen",
-        "description": "API del examen de admisión TAP Terminal (Laravel 11 + MongoDB).\n\n**Uso:**\n1. Selecciona el environment **TAP Terminal - Local**.\n2. Ejecuta **Auth → Login**: el token se guarda solo en `{{token}}`.\n3. El resto de requests heredan `Authorization: Bearer {{token}}` desde la colección.\n4. **Crear producto**, **Crear perfil** y **Crear usuario** guardan el `id` creado en `{{product_id}}`, `{{profile_id}}` y `{{user_id}}` para usarlo en Ver, Actualizar y Eliminar.\n\nTodos los requests envían `Accept: application/json`, excepto las exportaciones, que piden el tipo del archivo (`application/pdf` o `.xlsx`); sus errores también llegan en JSON.",
+        "description": "API del examen de admisión TAP Terminal (Laravel 11 + MongoDB).\n\n**Uso:**\n1. Selecciona el environment **TAP Terminal - Local**.\n2. Ejecuta **Auth → Login**: el token se guarda solo en `{{token}}`.\n3. El resto de requests heredan `Authorization: Bearer {{token}}` desde la colección.\n4. **Crear producto**, **Crear perfil** y **Crear usuario** guardan el `id` creado en `{{product_id}}`, `{{profile_id}}` y `{{user_id}}` para usarlo en Ver, Actualizar y Eliminar.\n\nTodos los requests envían `Accept: application/json`, excepto las exportaciones, que piden el tipo del archivo (`application/pdf` o `.xlsx`); sus errores también llegan en JSON.\n\n**Ejemplos de respuesta:** todos son respuestas reales de la API, obtenidas ejecutando cada request sobre una base recién sembrada (seeder + un usuario con solo la sección `bitacora` y otro con solo `productos` para los 403). Los `id`, códigos, fechas y nombres de archivo cambian en cada instalación.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
     "auth": {
@@ -18,7 +18,10 @@
     "item": [
         {
             "name": "Auth",
-            "description": "Inicio y cierre de sesión con tokens Bearer de Sanctum, \"Mi cuenta\" (el usuario logueado edita sus datos, foto y contraseña) y recuperación de contraseña por correo.",
+            "description": {
+                "content": "Inicio y cierre de sesión con tokens Bearer de Sanctum, \"Mi cuenta\" y recuperación de contraseña.\n\n| Request | Ruta | Acceso |\n|---|---|---|\n| Login | `POST /auth/login` | Público · máx. 5 intentos/min |\n| Usuario actual | `GET /auth/me` | Token |\n| Mi cuenta: datos, foto y contraseña | `PUT /auth/me`, `POST /auth/me/photo`, `PUT /auth/me/password` | Token (sin sección) |\n| Logout | `POST /auth/logout` | Token |\n| Recuperar contraseña | `POST /auth/forgot-password` | Público · máx. 3 intentos/min |\n\n- **Login** guarda el token en `{{token}}` con un script de *Tests*; el resto de la colección lo hereda.\n- Los tokens vencen a las 8 horas (`SANCTUM_EXPIRATION`). Al vencer, la API responde 401.\n- **Mi cuenta** siempre actúa sobre el usuario del token: solo cambia nombre, teléfono, foto y contraseña (no correo ni perfiles).\n- **Recuperar contraseña** genera una contraseña temporal, la envía al correo registrado y cierra las sesiones abiertas.",
+                "type": "text/markdown"
+            },
             "item": [
                 {
                     "name": "Login",
@@ -61,7 +64,7 @@
                                 "login"
                             ]
                         },
-                        "description": "Inicia sesión con correo y contraseña y devuelve un **token Bearer** (Sanctum), el usuario y las claves de sección a las que tiene acceso.\n\n**Autenticación:** no requiere (pública).\n\n**Validaciones (LoginRequest):**\n- `email`: requerido, formato de correo.\n- `password`: requerido, texto.\n\n**Límite:** 5 peticiones por minuto por IP (`throttle:5,1`; cuentan también las fallidas por validación o credenciales); al excederlo responde 429.\n\n**Expiración:** el token vence a los `SANCTUM_EXPIRATION` minutos (8 horas por defecto); después la API responde 401 y hay que volver a iniciar sesión.\n\n**Script de Tests:** guarda el token en la variable de entorno `token`.\n\n> Nota: los ejemplos de éxito son representativos; se reemplazarán por respuestas reales conforme se prueben.",
+                        "description": "Inicia sesión con correo y contraseña y devuelve un **token Bearer** (Sanctum), el usuario y las claves de sección a las que tiene acceso.\n\n**Autenticación:** no requiere (pública).\n\n**Validaciones (LoginRequest):**\n- `email`: requerido, formato de correo.\n- `password`: requerido, texto.\n\n**Límite:** 5 peticiones por minuto por IP (`throttle:5,1`; cuentan también las fallidas por validación o credenciales); al excederlo responde 429.\n\n**Expiración:** el token vence a los `SANCTUM_EXPIRATION` minutos (8 horas por defecto); después la API responde 401 y hay que volver a iniciar sesión.\n\n**Script de Tests:** guarda el token en la variable de entorno `token`.\n\n> El ejemplo 429 no se regeneró (reproducirlo bloquea el login un minuto); su mensaje es el que devuelve `bootstrap/app.php`.",
                         "body": {
                             "mode": "raw",
                             "raw": "{\n    \"email\": \"admin@tapterminal.test\",\n    \"password\": \"Admin123*\"\n}",
@@ -125,7 +128,7 @@
                                 }
                             ],
                             "cookie": [],
-                            "body": "{\n    \"token\": \"6b14c723c712c2f35d0d44d2|<token-de-ejemplo>\",\n    \"user\": {\n        \"id\": \"6b14c0be11d3716f00051377\",\n        \"code\": \"USR-0001\",\n        \"email\": \"admin@tapterminal.test\",\n        \"name\": \"Administrador\",\n        \"phone\": null,\n        \"photo_url\": null,\n        \"profiles\": [\n            {\n                \"id\": \"6b14c0bd11d3716f00051376\",\n                \"code\": \"PRF-0001\",\n                \"name\": \"Administrador\"\n            }\n        ],\n        \"created_at\": \"06/12/2026 01:56\"\n    },\n    \"sections\": [\n        \"productos\",\n        \"usuarios\",\n        \"perfiles\",\n        \"bitacora\"\n    ]\n}"
+                            "body": "{\n    \"token\": \"6b16978f101e223cef0bf552|lrXILYYtAVgC2qrIb0427OUYiVrz9B8Q32QntcsI1ae1f641\",\n    \"user\": {\n        \"id\": \"6b16970379e5dd6e670f9d59\",\n        \"code\": \"USR-0001\",\n        \"email\": \"admin@tapterminal.test\",\n        \"name\": \"Administrador\",\n        \"phone\": null,\n        \"photo_url\": null,\n        \"profiles\": [\n            {\n                \"id\": \"6b16970279e5dd6e670f9d56\",\n                \"code\": \"PRF-0001\",\n                \"name\": \"Administrador\"\n            }\n        ],\n        \"created_at\": \"07/12/2026 11:22\"\n    },\n    \"sections\": [\n        \"productos\",\n        \"usuarios\",\n        \"perfiles\",\n        \"bitacora\"\n    ]\n}"
                         },
                         {
                             "name": "401 - Credenciales incorrectas",
@@ -405,7 +408,7 @@
                                 "me"
                             ]
                         },
-                        "description": "Devuelve el usuario autenticado y las claves de sección de sus perfiles. Útil para que el frontend reconstruya el menú y los guards al recargar la página.\n\n**Autenticación:** Bearer `{{token}}` (heredada de la colección).\n\n**Permiso de sección:** ninguno (solo sesión).\n\n> Nota: los ejemplos de éxito son representativos; se reemplazarán por respuestas reales conforme se prueben."
+                        "description": "Devuelve el usuario autenticado y las claves de sección de sus perfiles. Útil para que el frontend reconstruya el menú y los guards al recargar la página.\n\n**Autenticación:** Bearer `{{token}}` (heredada de la colección).\n\n**Permiso de sección:** ninguno (solo sesión)."
                     },
                     "response": [
                         {
@@ -440,7 +443,7 @@
                                 }
                             ],
                             "cookie": [],
-                            "body": "{\n    \"user\": {\n        \"id\": \"6b14c0be11d3716f00051377\",\n        \"code\": \"USR-0001\",\n        \"email\": \"admin@tapterminal.test\",\n        \"name\": \"Administrador\",\n        \"phone\": null,\n        \"photo_url\": null,\n        \"profiles\": [\n            {\n                \"id\": \"6b14c0bd11d3716f00051376\",\n                \"code\": \"PRF-0001\",\n                \"name\": \"Administrador\"\n            }\n        ],\n        \"created_at\": \"06/12/2026 01:56\"\n    },\n    \"sections\": [\n        \"productos\",\n        \"usuarios\",\n        \"perfiles\",\n        \"bitacora\"\n    ]\n}"
+                            "body": "{\n    \"user\": {\n        \"id\": \"6b16970379e5dd6e670f9d59\",\n        \"code\": \"USR-0001\",\n        \"email\": \"admin@tapterminal.test\",\n        \"name\": \"Administrador\",\n        \"phone\": null,\n        \"photo_url\": null,\n        \"profiles\": [\n            {\n                \"id\": \"6b16970279e5dd6e670f9d56\",\n                \"code\": \"PRF-0001\",\n                \"name\": \"Administrador\"\n            }\n        ],\n        \"created_at\": \"07/12/2026 11:22\"\n    },\n    \"sections\": [\n        \"productos\",\n        \"usuarios\",\n        \"perfiles\",\n        \"bitacora\"\n    ]\n}"
                         },
                         {
                             "name": "401 - Sin token o token inválido",
@@ -462,6 +465,9 @@
                                         "auth",
                                         "me"
                                     ]
+                                },
+                                "auth": {
+                                    "type": "noauth"
                                 }
                             },
                             "status": "Unauthorized",
@@ -513,7 +519,7 @@
                                 "me"
                             ]
                         },
-                        "description": "Actualiza **los datos de la cuenta del usuario autenticado** (\"Mi perfil\"). Siempre actúa sobre el usuario del token: no recibe `id`.\n\n**Campos (todos opcionales, solo se cambian los enviados):**\n- `name`: texto, máx. 150.\n- `phone`: opcional, formato E.164 con código de país (ej. `+525512345678`). Se quitan espacios y guiones. Enviar `\"\"` o `null` lo borra.\n\n**No se aceptan** `email` ni `profile_ids`: si se envían se ignoran (no están en las reglas del `UpdateAccountRequest`). Así nadie puede cambiar su usuario de acceso ni subirse permisos.\n\nRegistra un `updated` en la bitácora.\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** ninguno (solo sesión).\n\n> Los ejemplos de respuesta son **representativos**; se reemplazarán por respuestas reales conforme se prueben."
+                        "description": "Actualiza **los datos de la cuenta del usuario autenticado** (\"Mi perfil\"). Siempre actúa sobre el usuario del token: no recibe `id`.\n\n**Campos (todos opcionales, solo se cambian los enviados):**\n- `name`: texto, máx. 150.\n- `phone`: opcional, formato E.164 con código de país (ej. `+525512345678`). Se quitan espacios y guiones. Enviar `\"\"` o `null` lo borra.\n\n**No se aceptan** `email` ni `profile_ids`: si se envían se ignoran (no están en las reglas del `UpdateAccountRequest`). Así nadie puede cambiar su usuario de acceso ni subirse permisos.\n\nRegistra un `updated` en la bitácora.\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** ninguno (solo sesión)."
                     },
                     "response": [
                         {
@@ -562,7 +568,7 @@
                                 }
                             ],
                             "cookie": [],
-                            "body": "{\n    \"data\": {\n        \"id\": \"6b14c0be11d3716f00051377\",\n        \"code\": \"USR-0001\",\n        \"email\": \"admin@tapterminal.test\",\n        \"name\": \"Administrador General\",\n        \"phone\": \"+525512345678\",\n        \"photo_url\": null,\n        \"profiles\": [\n            {\n                \"id\": \"6b14c0bd11d3716f00051376\",\n                \"code\": \"PRF-0001\",\n                \"name\": \"Administrador\"\n            }\n        ],\n        \"created_at\": \"06/12/2026 01:56\"\n    }\n}"
+                            "body": "{\n    \"data\": {\n        \"id\": \"6b16970379e5dd6e670f9d59\",\n        \"code\": \"USR-0001\",\n        \"email\": \"admin@tapterminal.test\",\n        \"name\": \"Administrador General\",\n        \"phone\": \"+525512345678\",\n        \"photo_url\": null,\n        \"profiles\": [\n            {\n                \"id\": \"6b16970279e5dd6e670f9d56\",\n                \"code\": \"PRF-0001\",\n                \"name\": \"Administrador\"\n            }\n        ],\n        \"created_at\": \"07/12/2026 11:22\"\n    }\n}"
                         },
                         {
                             "name": "422 - Teléfono sin código de país",
@@ -592,7 +598,7 @@
                                 },
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"name\": \"Administrador General\",\n    \"phone\": \"+525512345678\"\n}",
+                                    "raw": "{\n    \"phone\": \"5512345678\"\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -640,12 +646,15 @@
                                 },
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"name\": \"Administrador General\",\n    \"phone\": \"+525512345678\"\n}",
+                                    "raw": "{\n    \"name\": \"Administrador General\"\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
                                         }
                                     }
+                                },
+                                "auth": {
+                                    "type": "noauth"
                                 }
                             },
                             "status": "Unauthorized",
@@ -695,7 +704,7 @@
                                 "photo"
                             ]
                         },
-                        "description": "Cambia **la foto de perfil del usuario autenticado**. Body en `form-data` con un único campo `photo`. Es un endpoint aparte por la misma razón que `/users/{id}/photo`: PHP solo procesa archivos en `POST`.\n\nGuarda la nueva imagen, actualiza el usuario y después borra la anterior. Registra un `updated` en la bitácora.\n\n**Validaciones:** `photo` requerida; imagen `jpg`, `jpeg`, `png` o `webp`, máx. 2 MB (mismas reglas que el alta de usuarios).\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** ninguno (solo sesión).\n\n> En el campo `photo` selecciona una imagen de tu equipo. No agregues `Content-Type` a mano.\n\n> Los ejemplos de respuesta son **representativos**; se reemplazarán por respuestas reales conforme se prueben."
+                        "description": "Cambia **la foto de perfil del usuario autenticado**. Body en `form-data` con un único campo `photo`. Es un endpoint aparte por la misma razón que `/users/{id}/photo`: PHP solo procesa archivos en `POST`.\n\nGuarda la nueva imagen, actualiza el usuario y después borra la anterior. Registra un `updated` en la bitácora.\n\n**Validaciones:** `photo` requerida; imagen `jpg`, `jpeg`, `png` o `webp`, máx. 2 MB (mismas reglas que el alta de usuarios).\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** ninguno (solo sesión).\n\n> En el campo `photo` selecciona una imagen de tu equipo. No agregues `Content-Type` a mano."
                     },
                     "response": [
                         {
@@ -726,8 +735,7 @@
                                         {
                                             "key": "photo",
                                             "type": "file",
-                                            "src": [],
-                                            "description": "Obligatoria. Imagen jpg, jpeg, png o webp, máx. 2 MB. Reemplaza la foto anterior."
+                                            "src": []
                                         }
                                     ]
                                 }
@@ -742,7 +750,7 @@
                                 }
                             ],
                             "cookie": [],
-                            "body": "{\n    \"data\": {\n        \"id\": \"6b14c0be11d3716f00051377\",\n        \"code\": \"USR-0001\",\n        \"email\": \"admin@tapterminal.test\",\n        \"name\": \"Administrador\",\n        \"phone\": \"+525512345678\",\n        \"photo_url\": \"http://127.0.0.1:8000/storage/users/Lm4pQ8wZ2xR7tY1uV6bN3cK9dF0gH5jS8aE2iO7q.png\",\n        \"profiles\": [\n            {\n                \"id\": \"6b14c0bd11d3716f00051376\",\n                \"code\": \"PRF-0001\",\n                \"name\": \"Administrador\"\n            }\n        ],\n        \"created_at\": \"06/12/2026 01:56\"\n    }\n}"
+                            "body": "{\n    \"data\": {\n        \"id\": \"6b16970379e5dd6e670f9d59\",\n        \"code\": \"USR-0001\",\n        \"email\": \"admin@tapterminal.test\",\n        \"name\": \"Administrador General\",\n        \"phone\": \"+525512345678\",\n        \"photo_url\": \"http://127.0.0.1:8000/storage/users/CXnoQaja3XnE49LLN2JlxnC6ZgEfUpZu28R2J2pD.png\",\n        \"profiles\": [\n            {\n                \"id\": \"6b16970279e5dd6e670f9d56\",\n                \"code\": \"PRF-0001\",\n                \"name\": \"Administrador\"\n            }\n        ],\n        \"created_at\": \"07/12/2026 11:22\"\n    }\n}"
                         },
                         {
                             "name": "422 - Foto faltante",
@@ -768,14 +776,7 @@
                                 },
                                 "body": {
                                     "mode": "formdata",
-                                    "formdata": [
-                                        {
-                                            "key": "photo",
-                                            "type": "file",
-                                            "src": [],
-                                            "description": "Obligatoria. Imagen jpg, jpeg, png o webp, máx. 2 MB. Reemplaza la foto anterior."
-                                        }
-                                    ]
+                                    "formdata": []
                                 }
                             },
                             "status": "Unprocessable Content",
@@ -818,10 +819,12 @@
                                         {
                                             "key": "photo",
                                             "type": "file",
-                                            "src": [],
-                                            "description": "Obligatoria. Imagen jpg, jpeg, png o webp, máx. 2 MB. Reemplaza la foto anterior."
+                                            "src": []
                                         }
                                     ]
+                                },
+                                "auth": {
+                                    "type": "noauth"
                                 }
                             },
                             "status": "Unauthorized",
@@ -874,7 +877,7 @@
                                 "password"
                             ]
                         },
-                        "description": "Cambia **la contraseña del usuario autenticado**.\n\n**Validaciones (ChangePasswordRequest):**\n- `current_password`: requerida y debe coincidir con la contraseña actual.\n- `password`: requerida, mín. 8 caracteres con letras y números, distinta de la actual.\n- `password_confirmation`: debe coincidir con `password`.\n\n**Qué hace:** guarda la nueva contraseña hasheada (bcrypt, cast `hashed`) y **revoca los demás tokens** del usuario; el token con el que se hizo la petición sigue activo. En la bitácora queda un `updated` con `password: \"[actualizada]\"` (nunca el valor).\n\n**Límite:** 5 intentos por minuto (`throttle:5,1`) para evitar adivinar la contraseña actual.\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** ninguno (solo sesión).\n\n> Si pruebas con el admin del seeder, recuerda volver a poner `Admin123*` o el request de Login dejará de funcionar.\n\n> Los ejemplos de respuesta son **representativos**; se reemplazarán por respuestas reales conforme se prueben."
+                        "description": "Cambia **la contraseña del usuario autenticado**.\n\n**Validaciones (ChangePasswordRequest):**\n- `current_password`: requerida y debe coincidir con la contraseña actual.\n- `password`: requerida, mín. 8 caracteres con letras y números, distinta de la actual.\n- `password_confirmation`: debe coincidir con `password`.\n\n**Qué hace:** guarda la nueva contraseña hasheada (bcrypt, cast `hashed`) y **revoca los demás tokens** del usuario; el token con el que se hizo la petición sigue activo. En la bitácora queda un `updated` con `password: \"[actualizada]\"` (nunca el valor).\n\n**Límite:** 5 intentos por minuto (`throttle:5,1`) para evitar adivinar la contraseña actual.\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** ninguno (solo sesión).\n\n> Si pruebas con el admin del seeder, recuerda volver a poner `Admin123*` o el request de Login dejará de funcionar.\n\n> El ejemplo 429 no se regeneró (reproducirlo bloquea el endpoint un minuto); su mensaje es el que devuelve `bootstrap/app.php`."
                     },
                     "response": [
                         {
@@ -955,7 +958,7 @@
                                 },
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"current_password\": \"Admin123*\",\n    \"password\": \"NuevaClave2026\",\n    \"password_confirmation\": \"NuevaClave2026\"\n}",
+                                    "raw": "{\n    \"current_password\": \"Incorrecta123\",\n    \"password\": \"NuevaClave2026\",\n    \"password_confirmation\": \"NuevaClave2026\"\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -1004,7 +1007,7 @@
                                 },
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"current_password\": \"Admin123*\",\n    \"password\": \"NuevaClave2026\",\n    \"password_confirmation\": \"NuevaClave2026\"\n}",
+                                    "raw": "{\n    \"current_password\": \"Admin123*\",\n    \"password\": \"NuevaClave2026\",\n    \"password_confirmation\": \"OtraClave2026\"\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -1059,6 +1062,9 @@
                                             "language": "json"
                                         }
                                     }
+                                },
+                                "auth": {
+                                    "type": "noauth"
                                 }
                             },
                             "status": "Unauthorized",
@@ -1145,7 +1151,7 @@
                                 "logout"
                             ]
                         },
-                        "description": "Cierra la sesión **revocando el token actual** (se elimina de la colección `personal_access_tokens`). Los demás tokens del usuario siguen activos.\n\n**Autenticación:** Bearer `{{token}}` (heredada de la colección).\n\n**Permiso de sección:** ninguno (solo sesión).\n\n> Nota: los ejemplos de éxito son representativos; se reemplazarán por respuestas reales conforme se prueben."
+                        "description": "Cierra la sesión **revocando el token actual** (se elimina de la colección `personal_access_tokens`). Los demás tokens del usuario siguen activos.\n\n**Autenticación:** Bearer `{{token}}` (heredada de la colección).\n\n**Permiso de sección:** ninguno (solo sesión)."
                     },
                     "response": [
                         {
@@ -1247,7 +1253,7 @@
                                 "forgot-password"
                             ]
                         },
-                        "description": "Recuperación de contraseña. Valida que el correo pertenezca a un usuario, genera una **contraseña temporal** (`Str::password(12)`), la envía a ese correo con `UserCredentialsMail` (asunto *Recuperación de contraseña - TAP Terminal*), la guarda con bcrypt y **revoca todos los tokens** del usuario.\n\n**Correo no registrado:** responde **422** con el error en `errors.email`, como pide el PDF (\"validar que el usuario existe\"). El límite de 3 peticiones por minuto frena a quien intente adivinar correos.\n\n**Orden:** primero se envía el correo y después se guarda la contraseña; si el envío falla responde **503** y la contraseña anterior sigue funcionando.\n\n**Registro:** la bitácora guarda el cambio como `password_reset` con el propio usuario como autor, y `storage/logs/laravel.log` una línea con solo el `user_id` (sin correo ni contraseña).\n\n**Validaciones (ForgotPasswordRequest):**\n- `email`: requerido, formato de correo, máx. 150 y **debe existir en `users`**. Se busca en minúsculas.\n\n**Autenticación:** pública (sin token).\n\n**Límite:** 3 peticiones por minuto por IP (`throttle:3,1`).\n\n**Dónde ver el correo:** en el buzón real del usuario (SMTP de Gmail), o en tu bandeja de Mailtrap si usas el sandbox. Ver `backend/README.md` → Correo.\n\n> Ojo: si lo ejecutas con el admin, `Admin123*` deja de funcionar y el seeder no la restablece (usa `firstOrCreate`). Entra con la contraseña que llega al correo.",
+                        "description": "Recuperación de contraseña. Valida que el correo pertenezca a un usuario, genera una **contraseña temporal** (`Str::password(12)`), la envía a ese correo con `UserCredentialsMail` (asunto *Recuperación de contraseña - TAP Terminal*), la guarda con bcrypt y **revoca todos los tokens** del usuario.\n\n**Correo no registrado:** responde **422** con el error en `errors.email`, como pide el PDF (\"validar que el usuario existe\"). El límite de 3 peticiones por minuto frena a quien intente adivinar correos.\n\n**Orden:** primero se envía el correo y después se guarda la contraseña; si el envío falla responde **503** y la contraseña anterior sigue funcionando.\n\n**Registro:** la bitácora guarda el cambio como `password_reset` con el propio usuario como autor, y `storage/logs/laravel.log` una línea con solo el `user_id` (sin correo ni contraseña).\n\n**Validaciones (ForgotPasswordRequest):**\n- `email`: requerido, formato de correo, máx. 150 y **debe existir en `users`**. Se busca en minúsculas.\n\n**Autenticación:** pública (sin token).\n\n**Límite:** 3 peticiones por minuto por IP (`throttle:3,1`).\n\n**Dónde ver el correo:** en el buzón real del usuario (SMTP de Gmail), o en tu bandeja de Mailtrap si usas el sandbox. Ver `backend/README.md` → Correo.\n\n> Ojo: si lo ejecutas con el admin, `Admin123*` deja de funcionar y el seeder no la restablece (usa `firstOrCreate`). Entra con la contraseña que llega al correo.\n\n> Los ejemplos 429 y 503 no se regeneraron (el 429 bloquea el endpoint un minuto y el 503 requiere que falle el SMTP); sus mensajes son los que devuelven `bootstrap/app.php` y `AuthController`.",
                         "body": {
                             "mode": "raw",
                             "raw": "{\n    \"email\": \"admin@tapterminal.test\"\n}",
@@ -1571,7 +1577,10 @@
         },
         {
             "name": "Productos",
-            "description": "CRUD de productos. Requiere la sección `productos`.",
+            "description": {
+                "content": "CRUD de productos. Todas las rutas requieren token y la sección **`productos`**.\n\n| Request | Ruta |\n|---|---|\n| Listar | `GET /products` |\n| Crear | `POST /products` |\n| Ver | `GET /products/{{product_id}}` |\n| Actualizar | `PATCH /products/{{product_id}}` (solo los campos enviados) |\n| Eliminar | `DELETE /products/{{product_id}}` |\n\n- El **código** (`PRD-0001`) y la **fecha de creación** los asigna la API.\n- **Precio:** numérico de `0` a `999.99` (\"máximo 3 dígitos\" en la parte entera, 2 decimales).\n- Las fechas vienen con formato `DD/MM/YYYY HH:MM`.\n- **Crear producto** guarda el `id` en `{{product_id}}` para Ver, Actualizar y Eliminar.\n- Altas, cambios y bajas quedan en la **Bitácora** con el antes y el después.",
+                "type": "text/markdown"
+            },
             "item": [
                 {
                     "name": "Listar productos",
@@ -1593,7 +1602,7 @@
                                 "products"
                             ]
                         },
-                        "description": "Lista todos los productos, del más reciente al más antiguo. `created_at` con formato `DD/MM/YYYY HH:MM`.\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** `productos`.\n\n> Los ejemplos de error de validación (422), 401, 403 y 404 son reales; los de éxito son representativos (los `id` cambian en cada instalación)."
+                        "description": "Lista todos los productos, del más reciente al más antiguo. `created_at` con formato `DD/MM/YYYY HH:MM`.\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** `productos`."
                     },
                     "response": [
                         {
@@ -1627,7 +1636,7 @@
                                 }
                             ],
                             "cookie": [],
-                            "body": "{\n    \"data\": [\n        {\n            \"id\": \"6751f0c2a1b2c3d4e5f60010\",\n            \"code\": \"PRD-0001\",\n            \"name\": \"Sketchbook A5 papel marfil\",\n            \"brand\": \"Canson\",\n            \"price\": 189,\n            \"created_at\": \"05/12/2026 18:30\"\n        },\n        {\n            \"id\": \"6751f0c2a1b2c3d4e5f60011\",\n            \"code\": \"PRD-0002\",\n            \"name\": \"Set de marcadores de alcohol 48 pzas\",\n            \"brand\": \"Ohuhu\",\n            \"price\": 899,\n            \"created_at\": \"05/12/2026 18:30\"\n        }\n    ]\n}"
+                            "body": "{\n    \"data\": [\n        {\n            \"id\": \"6b16970579e5dd6e670f9d65\",\n            \"code\": \"PRD-0006\",\n            \"name\": \"Puntas de repuesto para lápiz digital\",\n            \"brand\": \"Huion\",\n            \"price\": 129.9,\n            \"created_at\": \"07/12/2026 11:22\"\n        },\n        {\n            \"id\": \"6b16970479e5dd6e670f9d63\",\n            \"code\": \"PRD-0005\",\n            \"name\": \"Figura coleccionable de vinil\",\n            \"brand\": \"Funko\",\n            \"price\": 399,\n            \"created_at\": \"07/12/2026 11:22\"\n        },\n        {\n            \"id\": \"6b16970479e5dd6e670f9d61\",\n            \"code\": \"PRD-0004\",\n            \"name\": \"Stickers holográficos ilustrados\",\n            \"brand\": \"Fany Art\",\n            \"price\": 65,\n            \"created_at\": \"07/12/2026 11:22\"\n        },\n        {\n            \"id\": \"6b16970479e5dd6e670f9d5f\",\n            \"code\": \"PRD-0003\",\n            \"name\": \"Peluche de gatito 25 cm\",\n            \"brand\": \"Kawaii Shop\",\n            \"price\": 349.5,\n            \"created_at\": \"07/12/2026 11:22\"\n        },\n        {\n            \"id\": \"6b16970379e5dd6e670f9d5d\",\n            \"code\": \"PRD-0002\",\n            \"name\": \"Set de marcadores de alcohol 48 pzas\",\n            \"brand\": \"Ohuhu\",\n            \"price\": 899,\n            \"created_at\": \"07/12/2026 11:22\"\n        },\n        {\n            \"id\": \"6b16970379e5dd6e670f9d5b\",\n            \"code\": \"PRD-0001\",\n            \"name\": \"Sketchbook A5 papel marfil\",\n            \"brand\": \"Canson\",\n            \"price\": 189,\n            \"created_at\": \"07/12/2026 11:22\"\n        }\n    ]\n}"
                         },
                         {
                             "name": "401 - Sin token",
@@ -1648,6 +1657,9 @@
                                     "path": [
                                         "products"
                                     ]
+                                },
+                                "auth": {
+                                    "type": "noauth"
                                 }
                             },
                             "status": "Unauthorized",
@@ -1722,7 +1734,7 @@
                                 "products"
                             ]
                         },
-                        "description": "Crea un producto. El `code` (`PRD-0001`) y `created_at` se generan automáticamente. Registra un `created` en la bitácora.\n\n**Validaciones (ProductRequest):**\n- `name`: requerido, texto, máx. 150.\n- `brand`: requerido, texto, máx. 100.\n- `price`: requerido, numérico, 0 a 999.99, máx. 2 decimales (\"máximo 3 dígitos\" en la parte entera).\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** `productos`.\n\n**Script de Tests:** guarda el `id` creado en `{{product_id}}`.\n\n> Los ejemplos de error de validación (422), 401, 403 y 404 son reales; los de éxito son representativos (los `id` cambian en cada instalación).",
+                        "description": "Crea un producto. El `code` (`PRD-0001`) y `created_at` se generan automáticamente. Registra un `created` en la bitácora.\n\n**Validaciones (ProductRequest):**\n- `name`: requerido, texto, máx. 150.\n- `brand`: requerido, texto, máx. 100.\n- `price`: requerido, numérico, 0 a 999.99, máx. 2 decimales (\"máximo 3 dígitos\" en la parte entera).\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** `productos`.\n\n**Script de Tests:** guarda el `id` creado en `{{product_id}}`.",
                         "body": {
                             "mode": "raw",
                             "raw": "{\n    \"name\": \"Lápiz de grafito 2B\",\n    \"brand\": \"Faber-Castell\",\n    \"price\": 25.5\n}",
@@ -1779,7 +1791,7 @@
                                 }
                             ],
                             "cookie": [],
-                            "body": "{\n    \"data\": {\n        \"id\": \"6751f0c2a1b2c3d4e5f60020\",\n        \"code\": \"PRD-0007\",\n        \"name\": \"Lápiz de grafito 2B\",\n        \"brand\": \"Faber-Castell\",\n        \"price\": 25.5,\n        \"created_at\": \"05/12/2026 19:05\"\n    }\n}"
+                            "body": "{\n    \"data\": {\n        \"id\": \"6b169798101e223cef0bf555\",\n        \"code\": \"PRD-0007\",\n        \"name\": \"Lápiz de grafito 2B\",\n        \"brand\": \"Faber-Castell\",\n        \"price\": 25.5,\n        \"created_at\": \"07/12/2026 11:25\"\n    }\n}"
                         },
                         {
                             "name": "422 - Campos requeridos",
@@ -2007,7 +2019,7 @@
                                 "{{product_id}}"
                             ]
                         },
-                        "description": "Detalle de un producto.\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** `productos`.\n\n> Los ejemplos de error de validación (422), 401, 403 y 404 son reales; los de éxito son representativos (los `id` cambian en cada instalación)."
+                        "description": "Detalle de un producto.\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** `productos`."
                     },
                     "response": [
                         {
@@ -2042,7 +2054,7 @@
                                 }
                             ],
                             "cookie": [],
-                            "body": "{\n    \"data\": {\n        \"id\": \"6751f0c2a1b2c3d4e5f60020\",\n        \"code\": \"PRD-0007\",\n        \"name\": \"Lápiz de grafito 2B\",\n        \"brand\": \"Faber-Castell\",\n        \"price\": 25.5,\n        \"created_at\": \"05/12/2026 19:05\"\n    }\n}"
+                            "body": "{\n    \"data\": {\n        \"id\": \"6b169798101e223cef0bf555\",\n        \"code\": \"PRD-0007\",\n        \"name\": \"Lápiz de grafito 2B\",\n        \"brand\": \"Faber-Castell\",\n        \"price\": 25.5,\n        \"created_at\": \"07/12/2026 11:25\"\n    }\n}"
                         },
                         {
                             "name": "404 - No existe",
@@ -2056,13 +2068,13 @@
                                     }
                                 ],
                                 "url": {
-                                    "raw": "{{base_url}}/products/{{product_id}}",
+                                    "raw": "{{base_url}}/products/6751f0c2a1b2c3d4e5f60099",
                                     "host": [
                                         "{{base_url}}"
                                     ],
                                     "path": [
                                         "products",
-                                        "{{product_id}}"
+                                        "6751f0c2a1b2c3d4e5f60099"
                                     ]
                                 }
                             },
@@ -2106,7 +2118,7 @@
                                 "{{product_id}}"
                             ]
                         },
-                        "description": "Edición **parcial** de un producto: solo se validan y guardan los campos enviados (`sometimes`). Registra un `updated` en la bitácora con el estado anterior y el nuevo, solo de los campos que cambiaron.\n\n`PUT /products/{id}` apunta al mismo método (lo registra `apiResource`), así que también acepta campos parciales.\n\n**Validaciones (UpdateProductRequest, hereda de ProductRequest; todos opcionales):**\n- `name`: texto, máx. 150. Si se envía, no puede ir vacío.\n- `brand`: texto, máx. 100. Si se envía, no puede ir vacío.\n- `price`: numérico, 0 a 999.99, máx. 2 decimales (\"máximo 3 dígitos\" en la parte entera).\n\nUn body vacío (`{}`) responde 200 sin cambios.\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** `productos`.\n\n> El ejemplo 200 es real. Los de 422 y 404 son reales con la versión anterior (mismas reglas); los `id` cambian en cada instalación.",
+                        "description": "Edición **parcial** de un producto: solo se validan y guardan los campos enviados (`sometimes`). Registra un `updated` en la bitácora con el estado anterior y el nuevo, solo de los campos que cambiaron.\n\n`PUT /products/{id}` apunta al mismo método (lo registra `apiResource`), así que también acepta campos parciales.\n\n**Validaciones (UpdateProductRequest, hereda de ProductRequest; todos opcionales):**\n- `name`: texto, máx. 150. Si se envía, no puede ir vacío.\n- `brand`: texto, máx. 100. Si se envía, no puede ir vacío.\n- `price`: numérico, 0 a 999.99, máx. 2 decimales (\"máximo 3 dígitos\" en la parte entera).\n\nUn body vacío (`{}`) responde 200 sin cambios.\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** `productos`.",
                         "body": {
                             "mode": "raw",
                             "raw": "{\n    \"price\": 59.9\n}",
@@ -2164,7 +2176,7 @@
                                 }
                             ],
                             "cookie": [],
-                            "body": "{\n    \"data\": {\n        \"id\": \"6b1610f697574395c4001c36\",\n        \"code\": \"PRD-0010\",\n        \"name\": \"Lápiz de grafito 2B\",\n        \"brand\": \"Faber-Castell\",\n        \"price\": 59.9,\n        \"created_at\": \"07/12/2026 01:50\"\n    }\n}"
+                            "body": "{\n    \"data\": {\n        \"id\": \"6b169798101e223cef0bf555\",\n        \"code\": \"PRD-0007\",\n        \"name\": \"Lápiz de grafito 2B\",\n        \"brand\": \"Faber-Castell\",\n        \"price\": 59.9,\n        \"created_at\": \"07/12/2026 11:25\"\n    }\n}"
                         },
                         {
                             "name": "422 - Precio no numérico",
@@ -2231,13 +2243,13 @@
                                     }
                                 ],
                                 "url": {
-                                    "raw": "{{base_url}}/products/{{product_id}}",
+                                    "raw": "{{base_url}}/products/6751f0c2a1b2c3d4e5f60099",
                                     "host": [
                                         "{{base_url}}"
                                     ],
                                     "path": [
                                         "products",
-                                        "{{product_id}}"
+                                        "6751f0c2a1b2c3d4e5f60099"
                                     ]
                                 },
                                 "body": {
@@ -2285,7 +2297,7 @@
                                 "{{product_id}}"
                             ]
                         },
-                        "description": "Elimina un producto. Registra un `deleted` en la bitácora con el último estado.\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** `productos`.\n\n> Los ejemplos de error de validación (422), 401, 403 y 404 son reales; los de éxito son representativos (los `id` cambian en cada instalación)."
+                        "description": "Elimina un producto. Registra un `deleted` en la bitácora con el último estado.\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** `productos`."
                     },
                     "response": [
                         {
@@ -2334,13 +2346,13 @@
                                     }
                                 ],
                                 "url": {
-                                    "raw": "{{base_url}}/products/{{product_id}}",
+                                    "raw": "{{base_url}}/products/6751f0c2a1b2c3d4e5f60099",
                                     "host": [
                                         "{{base_url}}"
                                     ],
                                     "path": [
                                         "products",
-                                        "{{product_id}}"
+                                        "6751f0c2a1b2c3d4e5f60099"
                                     ]
                                 }
                             },
@@ -2362,7 +2374,10 @@
         },
         {
             "name": "Usuarios",
-            "description": "CRUD de usuarios. Requiere la sección `usuarios`.\n\n- **Crear** usa `form-data` (lleva la foto).\n- **Actualizar** es `PATCH` con JSON y **todos los campos opcionales**: solo se valida y guarda lo que se envía.\n- **Cambiar foto** es `POST /users/{id}/photo` en `form-data`, porque PHP solo lee archivos en `POST`.\n- La contraseña la genera la API y la envía por correo; nunca viene en la respuesta.\n- **Crear usuario** guarda el `id` en `{{user_id}}`.",
+            "description": {
+                "content": "CRUD de usuarios. Todas las rutas requieren token y la sección **`usuarios`**.\n\n| Request | Ruta |\n|---|---|\n| Listar | `GET /users` |\n| Crear | `POST /users` (`form-data`, con foto) |\n| Ver (detalle) | `GET /users/{{user_id}}` |\n| Actualizar | `PATCH /users/{{user_id}}` (JSON, solo los campos enviados) |\n| Cambiar foto | `POST /users/{{user_id}}/photo` (`form-data`) |\n| Eliminar | `DELETE /users/{{user_id}}` |\n\n- **Usuario** = correo electrónico **único**. **Teléfono** opcional con código de país (`+52...`). **Foto** requerida al crear (jpg, jpeg, png o webp, máx. 2 MB).\n- La **contraseña** la genera la API y la envía por correo; nunca viene en la respuesta.\n- La foto va en su propio endpoint porque PHP solo lee archivos de `form-data` en `POST`.\n- Nadie puede eliminarse a sí mismo ni cambiar sus propios perfiles (403).\n- **Crear usuario** guarda el `id` en `{{user_id}}`. En `form-data` selecciona de nuevo la imagen: Postman no guarda archivos en la colección.",
+                "type": "text/markdown"
+            },
             "item": [
                 {
                     "name": "Listar usuarios",
@@ -2384,7 +2399,7 @@
                                 "users"
                             ]
                         },
-                        "description": "Lista los usuarios, del más reciente al más antiguo.\n\nCampos para la tabla: `code`, `email` (Usuario), `name`, `created_at` (`DD/MM/YYYY HH:MM`). Incluye `profiles: [{id, code, name}]` de cada usuario; se precargan con `User::withProfiles()` en una sola consulta para todo el listado.\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** `usuarios`.\n\n> Los ejemplos de respuesta son **representativos** (generados a partir del código; los `id`, nombres de archivo y fechas cambian). Se reemplazarán por las respuestas reales al probar."
+                        "description": "Lista los usuarios, del más reciente al más antiguo.\n\nCampos para la tabla: `code`, `email` (Usuario), `name`, `created_at` (`DD/MM/YYYY HH:MM`). Incluye `profiles: [{id, code, name}]` de cada usuario; se precargan con `User::withProfiles()` en una sola consulta para todo el listado.\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** `usuarios`."
                     },
                     "response": [
                         {
@@ -2418,7 +2433,7 @@
                                 }
                             ],
                             "cookie": [],
-                            "body": "{\n    \"data\": [\n        {\n            \"id\": \"6751f0c2a1b2c3d4e5f60060\",\n            \"code\": \"USR-0002\",\n            \"email\": \"ana.lopez@example.com\",\n            \"name\": \"Ana López\",\n            \"phone\": \"+5215512345678\",\n            \"photo_url\": \"http://127.0.0.1:8000/storage/users/9fQ2kV7rTzL1mXc4bN8sH0aWdE6yUoPi3jKg5RtA.jpg\",\n            \"profiles\": [\n                {\n                    \"id\": \"6751f0c2a1b2c3d4e5f60030\",\n                    \"code\": \"PRF-0002\",\n                    \"name\": \"Almacén\"\n                }\n            ],\n            \"created_at\": \"06/12/2026 10:15\"\n        },\n        {\n            \"id\": \"6751f0c2a1b2c3d4e5f60002\",\n            \"code\": \"USR-0001\",\n            \"email\": \"admin@tapterminal.test\",\n            \"name\": \"Administrador\",\n            \"phone\": null,\n            \"photo_url\": null,\n            \"profiles\": [\n                {\n                    \"id\": \"6751f0c2a1b2c3d4e5f60001\",\n                    \"code\": \"PRF-0001\",\n                    \"name\": \"Administrador\"\n                }\n            ],\n            \"created_at\": \"05/12/2026 18:30\"\n        }\n    ]\n}"
+                            "body": "{\n    \"data\": [\n        {\n            \"id\": \"6b1697b4101e223cef0bf55d\",\n            \"code\": \"USR-0004\",\n            \"email\": \"ana.lopez@example.com\",\n            \"name\": \"Ana López\",\n            \"phone\": \"+5215512345678\",\n            \"photo_url\": \"http://127.0.0.1:8000/storage/users/FC5P7yp0JfkbToIK9X3oLXv18me5ha63HU66eHYW.png\",\n            \"profiles\": [\n                {\n                    \"id\": \"6b1697a7101e223cef0bf559\",\n                    \"code\": \"PRF-0004\",\n                    \"name\": \"Almacén\"\n                }\n            ],\n            \"created_at\": \"07/12/2026 11:25\"\n        },\n        {\n            \"id\": \"6b169708b33d5be32e074188\",\n            \"code\": \"USR-0003\",\n            \"email\": \"almacen@tapterminal.test\",\n            \"name\": \"Almacenista\",\n            \"phone\": null,\n            \"photo_url\": null,\n            \"profiles\": [\n                {\n                    \"id\": \"6b169707b33d5be32e074184\",\n                    \"code\": \"PRF-0003\",\n                    \"name\": \"Solo productos\"\n                }\n            ],\n            \"created_at\": \"07/12/2026 11:22\"\n        },\n        {\n            \"id\": \"6b169707b33d5be32e074186\",\n            \"code\": \"USR-0002\",\n            \"email\": \"consulta@tapterminal.test\",\n            \"name\": \"Consulta Bitácora\",\n            \"phone\": null,\n            \"photo_url\": null,\n            \"profiles\": [\n                {\n                    \"id\": \"6b169707b33d5be32e074182\",\n                    \"code\": \"PRF-0002\",\n                    \"name\": \"Solo bitácora\"\n                }\n            ],\n            \"created_at\": \"07/12/2026 11:22\"\n        },\n        {\n            \"id\": \"6b16970379e5dd6e670f9d59\",\n            \"code\": \"USR-0001\",\n            \"email\": \"admin@tapterminal.test\",\n            \"name\": \"Administrador General\",\n            \"phone\": \"+525512345678\",\n            \"photo_url\": \"http://127.0.0.1:8000/storage/users/CXnoQaja3XnE49LLN2JlxnC6ZgEfUpZu28R2J2pD.png\",\n            \"profiles\": [\n                {\n                    \"id\": \"6b16970279e5dd6e670f9d56\",\n                    \"code\": \"PRF-0001\",\n                    \"name\": \"Administrador General\"\n                }\n            ],\n            \"created_at\": \"07/12/2026 11:22\"\n        }\n    ]\n}"
                         },
                         {
                             "name": "401 - Sin token",
@@ -2439,6 +2454,9 @@
                                     "path": [
                                         "users"
                                     ]
+                                },
+                                "auth": {
+                                    "type": "noauth"
                                 }
                             },
                             "status": "Unauthorized",
@@ -2523,7 +2541,7 @@
                                 "users"
                             ]
                         },
-                        "description": "Crea un usuario. El `code` (`USR-0001`) y `created_at` se generan automáticamente. Registra un `created` en la bitácora.\n\n**Body:** `form-data` (lleva archivo). **No** agregues `Content-Type` a mano: Postman lo pone con el `boundary`. En el campo `photo` selecciona una imagen de tu equipo.\n\n**Contraseña:** no se envía. La API genera una aleatoria (`Str::password(12)`), la guarda con bcrypt y la manda al correo del usuario con `UserCredentialsMail`. El correo llega al buzón real del usuario (SMTP de Gmail), o a tu bandeja de Mailtrap si usas el sandbox. **La contraseña nunca viene en la respuesta.**\n\n**Validaciones (StoreUserRequest):**\n- `name`: requerido, texto, máx. 150.\n- `email`: requerido, correo válido, máx. 150, **único** en `users`. Se guarda en minúsculas.\n- `phone`: opcional; formato E.164 `^\\+[1-9]\\d{7,14}$` (debe iniciar con `+` y el código de país). Se quitan espacios y guiones antes de validar (`+52 55 1234-5678` → `+525512345678`).\n- `photo`: **requerida**, imagen `jpg`, `jpeg`, `png` o `webp`, máx. 2 MB. Se guarda en `storage/app/public/users`.\n- `profile_ids[]`: opcional; cada id debe existir en `profiles` y no repetirse.\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** `usuarios`.\n\n**Script de Tests:** guarda el `id` creado en `{{user_id}}`.\n\n> Los ejemplos de respuesta son **representativos** (generados a partir del código; los `id`, nombres de archivo y fechas cambian). Se reemplazarán por las respuestas reales al probar.",
+                        "description": "Crea un usuario. El `code` (`USR-0001`) y `created_at` se generan automáticamente. Registra un `created` en la bitácora.\n\n**Body:** `form-data` (lleva archivo). **No** agregues `Content-Type` a mano: Postman lo pone con el `boundary`. En el campo `photo` selecciona una imagen de tu equipo.\n\n**Contraseña:** no se envía. La API genera una aleatoria (`Str::password(12)`), la guarda con bcrypt y la manda al correo del usuario con `UserCredentialsMail`. El correo llega al buzón real del usuario (SMTP de Gmail), o a tu bandeja de Mailtrap si usas el sandbox. **La contraseña nunca viene en la respuesta.**\n\n**Validaciones (StoreUserRequest):**\n- `name`: requerido, texto, máx. 150.\n- `email`: requerido, correo válido, máx. 150, **único** en `users`. Se guarda en minúsculas.\n- `phone`: opcional; formato E.164 `^\\+[1-9]\\d{7,14}$` (debe iniciar con `+` y el código de país). Se quitan espacios y guiones antes de validar (`+52 55 1234-5678` → `+525512345678`).\n- `photo`: **requerida**, imagen `jpg`, `jpeg`, `png` o `webp`, máx. 2 MB. Se guarda en `storage/app/public/users`.\n- `profile_ids[]`: opcional; cada id debe existir en `profiles` y no repetirse.\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** `usuarios`.\n\n**Script de Tests:** guarda el `id` creado en `{{user_id}}`.",
                         "body": {
                             "mode": "formdata",
                             "formdata": [
@@ -2595,20 +2613,17 @@
                                         {
                                             "key": "phone",
                                             "value": "+5215512345678",
-                                            "type": "text",
-                                            "description": "Opcional. Debe incluir el código de país."
+                                            "type": "text"
                                         },
                                         {
                                             "key": "photo",
                                             "type": "file",
-                                            "src": [],
-                                            "description": "Selecciona una imagen JPG, JPEG, PNG o WEBP de máximo 2 MB."
+                                            "src": []
                                         },
                                         {
                                             "key": "profile_ids[]",
                                             "value": "{{profile_id}}",
-                                            "type": "text",
-                                            "description": "Opcional. Usa el id de un perfil (Perfiles → Crear perfil lo guarda en {{profile_id}}). Si la variable está vacía, desactiva este campo."
+                                            "type": "text"
                                         }
                                     ]
                                 }
@@ -2623,7 +2638,7 @@
                                 }
                             ],
                             "cookie": [],
-                            "body": "{\n    \"data\": {\n        \"id\": \"6751f0c2a1b2c3d4e5f60060\",\n        \"code\": \"USR-0002\",\n        \"email\": \"ana.lopez@example.com\",\n        \"name\": \"Ana López\",\n        \"phone\": \"+5215512345678\",\n        \"photo_url\": \"http://127.0.0.1:8000/storage/users/9fQ2kV7rTzL1mXc4bN8sH0aWdE6yUoPi3jKg5RtA.jpg\",\n        \"profiles\": [\n            {\n                \"id\": \"6751f0c2a1b2c3d4e5f60030\",\n                \"code\": \"PRF-0002\",\n                \"name\": \"Almacén\"\n            }\n        ],\n        \"created_at\": \"06/12/2026 10:15\"\n    }\n}"
+                            "body": "{\n    \"data\": {\n        \"id\": \"6b1697b4101e223cef0bf55d\",\n        \"code\": \"USR-0004\",\n        \"email\": \"ana.lopez@example.com\",\n        \"name\": \"Ana López\",\n        \"phone\": \"+5215512345678\",\n        \"photo_url\": \"http://127.0.0.1:8000/storage/users/FC5P7yp0JfkbToIK9X3oLXv18me5ha63HU66eHYW.png\",\n        \"profiles\": [\n            {\n                \"id\": \"6b1697a7101e223cef0bf559\",\n                \"code\": \"PRF-0004\",\n                \"name\": \"Almacén\"\n            }\n        ],\n        \"created_at\": \"07/12/2026 11:25\"\n    }\n}"
                         },
                         {
                             "name": "422 - Correo repetido",
@@ -2661,8 +2676,7 @@
                                         {
                                             "key": "photo",
                                             "type": "file",
-                                            "src": [],
-                                            "description": "Selecciona una imagen JPG, JPEG, PNG o WEBP de máximo 2 MB."
+                                            "src": []
                                         }
                                     ]
                                 }
@@ -2704,12 +2718,12 @@
                                     "formdata": [
                                         {
                                             "key": "name",
-                                            "value": "Ana López",
+                                            "value": "Luis Pérez",
                                             "type": "text"
                                         },
                                         {
                                             "key": "email",
-                                            "value": "ana.lopez@example.com",
+                                            "value": "luis.perez@example.com",
                                             "type": "text"
                                         },
                                         {
@@ -2720,8 +2734,7 @@
                                         {
                                             "key": "photo",
                                             "type": "file",
-                                            "src": [],
-                                            "description": "Selecciona una imagen JPG, JPEG, PNG o WEBP de máximo 2 MB."
+                                            "src": []
                                         }
                                     ]
                                 }
@@ -2763,12 +2776,12 @@
                                     "formdata": [
                                         {
                                             "key": "name",
-                                            "value": "Ana López",
+                                            "value": "Luis Pérez",
                                             "type": "text"
                                         },
                                         {
                                             "key": "email",
-                                            "value": "ana.lopez@example.com",
+                                            "value": "luis.perez@example.com",
                                             "type": "text"
                                         }
                                     ]
@@ -2859,20 +2872,17 @@
                                         {
                                             "key": "phone",
                                             "value": "+5215512345678",
-                                            "type": "text",
-                                            "description": "Opcional. Debe incluir el código de país."
+                                            "type": "text"
                                         },
                                         {
                                             "key": "photo",
                                             "type": "file",
-                                            "src": [],
-                                            "description": "Selecciona una imagen JPG, JPEG, PNG o WEBP de máximo 2 MB."
+                                            "src": []
                                         },
                                         {
                                             "key": "profile_ids[]",
                                             "value": "{{profile_id}}",
-                                            "type": "text",
-                                            "description": "Opcional. Usa el id de un perfil (Perfiles → Crear perfil lo guarda en {{profile_id}}). Si la variable está vacía, desactiva este campo."
+                                            "type": "text"
                                         }
                                     ]
                                 }
@@ -2912,7 +2922,7 @@
                                 "{{user_id}}"
                             ]
                         },
-                        "description": "Detalle del usuario: usuario (correo), nombre, teléfono, foto (`photo_url`) y **perfiles relacionados** (`profiles: [{id, code, name}]`).\n\nPara ver la foto en el navegador hay que correr una vez `php artisan storage:link`.\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** `usuarios`.\n\n> Los ejemplos de respuesta son **representativos** (generados a partir del código; los `id`, nombres de archivo y fechas cambian). Se reemplazarán por las respuestas reales al probar."
+                        "description": "Detalle del usuario: usuario (correo), nombre, teléfono, foto (`photo_url`) y **perfiles relacionados** (`profiles: [{id, code, name}]`).\n\nPara ver la foto en el navegador hay que correr una vez `php artisan storage:link`.\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** `usuarios`."
                     },
                     "response": [
                         {
@@ -2947,7 +2957,7 @@
                                 }
                             ],
                             "cookie": [],
-                            "body": "{\n    \"data\": {\n        \"id\": \"6751f0c2a1b2c3d4e5f60060\",\n        \"code\": \"USR-0002\",\n        \"email\": \"ana.lopez@example.com\",\n        \"name\": \"Ana López\",\n        \"phone\": \"+5215512345678\",\n        \"photo_url\": \"http://127.0.0.1:8000/storage/users/9fQ2kV7rTzL1mXc4bN8sH0aWdE6yUoPi3jKg5RtA.jpg\",\n        \"profiles\": [\n            {\n                \"id\": \"6751f0c2a1b2c3d4e5f60030\",\n                \"code\": \"PRF-0002\",\n                \"name\": \"Almacén\"\n            }\n        ],\n        \"created_at\": \"06/12/2026 10:15\"\n    }\n}"
+                            "body": "{\n    \"data\": {\n        \"id\": \"6b1697b4101e223cef0bf55d\",\n        \"code\": \"USR-0004\",\n        \"email\": \"ana.lopez@example.com\",\n        \"name\": \"Ana López\",\n        \"phone\": \"+5215512345678\",\n        \"photo_url\": \"http://127.0.0.1:8000/storage/users/FC5P7yp0JfkbToIK9X3oLXv18me5ha63HU66eHYW.png\",\n        \"profiles\": [\n            {\n                \"id\": \"6b1697a7101e223cef0bf559\",\n                \"code\": \"PRF-0004\",\n                \"name\": \"Almacén\"\n            }\n        ],\n        \"created_at\": \"07/12/2026 11:25\"\n    }\n}"
                         },
                         {
                             "name": "404 - No existe",
@@ -2961,13 +2971,13 @@
                                     }
                                 ],
                                 "url": {
-                                    "raw": "{{base_url}}/users/{{user_id}}",
+                                    "raw": "{{base_url}}/users/6751f0c2a1b2c3d4e5f60099",
                                     "host": [
                                         "{{base_url}}"
                                     ],
                                     "path": [
                                         "users",
-                                        "{{user_id}}"
+                                        "6751f0c2a1b2c3d4e5f60099"
                                     ]
                                 }
                             },
@@ -3020,7 +3030,7 @@
                                 }
                             }
                         },
-                        "description": "Actualiza **solo los campos que se envían** (actualización parcial). Body en **JSON**; la foto **no** se cambia aquí.\n\n**Por qué `PATCH` y campos opcionales:**\n- `PUT` significa \"reemplazar el recurso completo\"; `PATCH` significa \"cambiar una parte\". Editar un usuario casi siempre es parcial (por ejemplo, solo el teléfono).\n- Antes, `UpdateUserRequest` heredaba las reglas del alta: `name` y `email` eran obligatorios en cada edición, así que el cliente tenía que reenviar todo aunque no lo cambiara.\n- Ahora cada regla lleva `sometimes`: **si el campo no viene, no se valida ni se toca**. `validated()` solo trae lo enviado, `$user->update()` solo cambia eso y la bitácora registra solo lo que cambió.\n- La foto sale de este endpoint porque necesita `multipart/form-data` y PHP no lee ese formato en `PUT`/`PATCH` (antes se resolvía con `POST` + `_method=PUT`). Tiene su propio endpoint: `POST /users/{id}/photo`.\n\n**Validaciones (UpdateUserRequest), todas opcionales:**\n- `name`: si viene, no puede ir vacío; texto, máx. 150.\n- `email`: si viene, correo válido, máx. 150, **único** en `users` (se ignora el propio usuario). Se guarda en minúsculas.\n- `phone`: formato E.164 `^\\+[1-9]\\d{7,14}$` (con `+` y código de país); se quitan espacios y guiones. `null` borra el teléfono.\n- `profile_ids`: arreglo de ids existentes y sin repetir. `[]` le quita todos los perfiles.\n- Body vacío `{}` → 200 sin cambios.\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** `usuarios`.\n\n> `PUT /users/{id}` apunta al mismo método (lo registra `apiResource`), pero se documenta `PATCH` porque describe mejor la operación. Solo JSON: un `PATCH` en `form-data` llega vacío a PHP.\n\n> Los ejemplos de respuesta son **representativos** (los `id`, nombres de archivo y fechas cambian).\n\n**403:** nadie puede cambiar sus propios `profile_ids` (evita asignarse el perfil Administrador). Sí puede editar su nombre, correo o teléfono; reenviar los mismos perfiles en cualquier orden no cuenta como cambio."
+                        "description": "Actualiza **solo los campos que se envían** (actualización parcial). Body en **JSON**; la foto **no** se cambia aquí.\n\n**Por qué `PATCH` y campos opcionales:**\n- `PUT` significa \"reemplazar el recurso completo\"; `PATCH` significa \"cambiar una parte\". Editar un usuario casi siempre es parcial (por ejemplo, solo el teléfono).\n- Antes, `UpdateUserRequest` heredaba las reglas del alta: `name` y `email` eran obligatorios en cada edición, así que el cliente tenía que reenviar todo aunque no lo cambiara.\n- Ahora cada regla lleva `sometimes`: **si el campo no viene, no se valida ni se toca**. `validated()` solo trae lo enviado, `$user->update()` solo cambia eso y la bitácora registra solo lo que cambió.\n- La foto sale de este endpoint porque necesita `multipart/form-data` y PHP no lee ese formato en `PUT`/`PATCH` (antes se resolvía con `POST` + `_method=PUT`). Tiene su propio endpoint: `POST /users/{id}/photo`.\n\n**Validaciones (UpdateUserRequest), todas opcionales:**\n- `name`: si viene, no puede ir vacío; texto, máx. 150.\n- `email`: si viene, correo válido, máx. 150, **único** en `users` (se ignora el propio usuario). Se guarda en minúsculas.\n- `phone`: formato E.164 `^\\+[1-9]\\d{7,14}$` (con `+` y código de país); se quitan espacios y guiones. `null` borra el teléfono.\n- `profile_ids`: arreglo de ids existentes y sin repetir. `[]` le quita todos los perfiles.\n- Body vacío `{}` → 200 sin cambios.\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** `usuarios`.\n\n> `PUT /users/{id}` apunta al mismo método (lo registra `apiResource`), pero se documenta `PATCH` porque describe mejor la operación. Solo JSON: un `PATCH` en `form-data` llega vacío a PHP.\n\n**403:** nadie puede cambiar sus propios `profile_ids` (evita asignarse el perfil Administrador). Sí puede editar su nombre, correo o teléfono; reenviar los mismos perfiles en cualquier orden no cuenta como cambio."
                     },
                     "response": [
                         {
@@ -3069,7 +3079,7 @@
                                 }
                             ],
                             "cookie": [],
-                            "body": "{\n    \"data\": {\n        \"id\": \"6751f0c2a1b2c3d4e5f60060\",\n        \"code\": \"USR-0002\",\n        \"email\": \"ana.lopez@example.com\",\n        \"name\": \"Ana López\",\n        \"phone\": \"+5215598765432\",\n        \"photo_url\": \"http://127.0.0.1:8000/storage/users/9fQ2kV7rTzL1mXc4bN8sH0aWdE6yUoPi3jKg5RtA.jpg\",\n        \"profiles\": [\n            {\n                \"id\": \"6751f0c2a1b2c3d4e5f60030\",\n                \"code\": \"PRF-0002\",\n                \"name\": \"Almacén\"\n            }\n        ],\n        \"created_at\": \"06/12/2026 10:15\"\n    }\n}"
+                            "body": "{\n    \"data\": {\n        \"id\": \"6b1697b4101e223cef0bf55d\",\n        \"code\": \"USR-0004\",\n        \"email\": \"ana.lopez@example.com\",\n        \"name\": \"Ana López\",\n        \"phone\": \"+5215598765432\",\n        \"photo_url\": \"http://127.0.0.1:8000/storage/users/FC5P7yp0JfkbToIK9X3oLXv18me5ha63HU66eHYW.png\",\n        \"profiles\": [\n            {\n                \"id\": \"6b1697a7101e223cef0bf559\",\n                \"code\": \"PRF-0004\",\n                \"name\": \"Almacén\"\n            }\n        ],\n        \"created_at\": \"07/12/2026 11:25\"\n    }\n}"
                         },
                         {
                             "name": "200 - Quitar teléfono y perfiles",
@@ -3117,7 +3127,7 @@
                                 }
                             ],
                             "cookie": [],
-                            "body": "{\n    \"data\": {\n        \"id\": \"6751f0c2a1b2c3d4e5f60060\",\n        \"code\": \"USR-0002\",\n        \"email\": \"ana.lopez@example.com\",\n        \"name\": \"Ana López\",\n        \"phone\": null,\n        \"photo_url\": \"http://127.0.0.1:8000/storage/users/9fQ2kV7rTzL1mXc4bN8sH0aWdE6yUoPi3jKg5RtA.jpg\",\n        \"profiles\": [],\n        \"created_at\": \"06/12/2026 10:15\"\n    }\n}"
+                            "body": "{\n    \"data\": {\n        \"id\": \"6b1697b4101e223cef0bf55d\",\n        \"code\": \"USR-0004\",\n        \"email\": \"ana.lopez@example.com\",\n        \"name\": \"Ana López\",\n        \"phone\": null,\n        \"photo_url\": \"http://127.0.0.1:8000/storage/users/w9gB1N8lZKYxSeBe6qMsgWEG6n7r426FhFwL7TjP.png\",\n        \"profiles\": [],\n        \"created_at\": \"07/12/2026 11:25\"\n    }\n}"
                         },
                         {
                             "name": "422 - Nombre vacío",
@@ -3385,13 +3395,13 @@
                                     }
                                 },
                                 "url": {
-                                    "raw": "{{base_url}}/users/{{user_id}}",
+                                    "raw": "{{base_url}}/users/6b16970379e5dd6e670f9d59",
                                     "host": [
                                         "{{base_url}}"
                                     ],
                                     "path": [
                                         "users",
-                                        "{{user_id}}"
+                                        "6b16970379e5dd6e670f9d59"
                                     ]
                                 }
                             },
@@ -3442,7 +3452,7 @@
                                 }
                             ]
                         },
-                        "description": "Cambia **solo la foto de perfil**. Body en `form-data` con un único campo `photo` (archivo).\n\n**Por qué un endpoint aparte:**\n- PHP solo procesa `multipart/form-data` (archivos) en `POST`; en `PUT`/`PATCH` el body llega vacío.\n- Antes la foto se mandaba junto con los datos usando `POST` + `_method=PUT`. Al separarla, la edición de datos queda en `PATCH` con JSON (campos opcionales) y cada request hace una sola cosa.\n- La foto se trata como subrecurso del usuario: `/users/{id}/photo`.\n\n**Qué hace:** guarda la nueva imagen en `storage/app/public/users`, actualiza el usuario y **después** borra la foto anterior. Si falla al guardar en la BD, borra la imagen nueva para no dejar archivos huérfanos. Registra un `updated` en la bitácora (`before.photo` / `after.photo`).\n\n**Validaciones (UpdateUserPhotoRequest, misma regla de foto que el alta):**\n- `photo`: **requerida**; imagen `jpg`, `jpeg`, `png` o `webp`, máx. 2 MB.\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** `usuarios`.\n\n> En el campo `photo` selecciona una imagen de tu equipo (Postman no guarda el archivo en la colección). No agregues `Content-Type` a mano: Postman lo genera con el `boundary`.\n\n> Los ejemplos de respuesta son **representativos** (los `id`, nombres de archivo y fechas cambian)."
+                        "description": "Cambia **solo la foto de perfil**. Body en `form-data` con un único campo `photo` (archivo).\n\n**Por qué un endpoint aparte:**\n- PHP solo procesa `multipart/form-data` (archivos) en `POST`; en `PUT`/`PATCH` el body llega vacío.\n- Antes la foto se mandaba junto con los datos usando `POST` + `_method=PUT`. Al separarla, la edición de datos queda en `PATCH` con JSON (campos opcionales) y cada request hace una sola cosa.\n- La foto se trata como subrecurso del usuario: `/users/{id}/photo`.\n\n**Qué hace:** guarda la nueva imagen en `storage/app/public/users`, actualiza el usuario y **después** borra la foto anterior. Si falla al guardar en la BD, borra la imagen nueva para no dejar archivos huérfanos. Registra un `updated` en la bitácora (`before.photo` / `after.photo`).\n\n**Validaciones (UpdateUserPhotoRequest, misma regla de foto que el alta):**\n- `photo`: **requerida**; imagen `jpg`, `jpeg`, `png` o `webp`, máx. 2 MB.\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** `usuarios`.\n\n> En el campo `photo` selecciona una imagen de tu equipo (Postman no guarda el archivo en la colección). No agregues `Content-Type` a mano: Postman lo genera con el `boundary`."
                     },
                     "response": [
                         {
@@ -3473,8 +3483,7 @@
                                         {
                                             "key": "photo",
                                             "type": "file",
-                                            "src": [],
-                                            "description": "Obligatoria. Imagen jpg, jpeg, png o webp, máx. 2 MB. Reemplaza la foto anterior."
+                                            "src": []
                                         }
                                     ]
                                 }
@@ -3489,7 +3498,7 @@
                                 }
                             ],
                             "cookie": [],
-                            "body": "{\n    \"data\": {\n        \"id\": \"6751f0c2a1b2c3d4e5f60060\",\n        \"code\": \"USR-0002\",\n        \"email\": \"ana.lopez@example.com\",\n        \"name\": \"Ana López\",\n        \"phone\": \"+5215598765432\",\n        \"photo_url\": \"http://127.0.0.1:8000/storage/users/Lm4pQ8wZ2xR7tY1uV6bN3cK9dF0gH5jS8aE2iO7q.png\",\n        \"profiles\": [\n            {\n                \"id\": \"6751f0c2a1b2c3d4e5f60030\",\n                \"code\": \"PRF-0002\",\n                \"name\": \"Almacén\"\n            }\n        ],\n        \"created_at\": \"06/12/2026 10:15\"\n    }\n}"
+                            "body": "{\n    \"data\": {\n        \"id\": \"6b1697b4101e223cef0bf55d\",\n        \"code\": \"USR-0004\",\n        \"email\": \"ana.lopez@example.com\",\n        \"name\": \"Ana López\",\n        \"phone\": \"+5215598765432\",\n        \"photo_url\": \"http://127.0.0.1:8000/storage/users/w9gB1N8lZKYxSeBe6qMsgWEG6n7r426FhFwL7TjP.png\",\n        \"profiles\": [\n            {\n                \"id\": \"6b1697a7101e223cef0bf559\",\n                \"code\": \"PRF-0004\",\n                \"name\": \"Almacén\"\n            }\n        ],\n        \"created_at\": \"07/12/2026 11:25\"\n    }\n}"
                         },
                         {
                             "name": "422 - Foto faltante",
@@ -3558,8 +3567,7 @@
                                         {
                                             "key": "photo",
                                             "type": "file",
-                                            "src": [],
-                                            "description": "Obligatoria. Imagen jpg, jpeg, png o webp, máx. 2 MB. Reemplaza la foto anterior."
+                                            "src": []
                                         }
                                     ]
                                 }
@@ -3574,7 +3582,7 @@
                                 }
                             ],
                             "cookie": [],
-                            "body": "{\n    \"message\": \"La foto debe ser una imagen JPG, JPEG, PNG o WEBP. (y 1 error más)\",\n    \"errors\": {\n        \"photo\": [\n            \"La foto debe ser una imagen JPG, JPEG, PNG o WEBP.\",\n            \"La foto debe ser una imagen JPG, JPEG, PNG o WEBP.\"\n        ]\n    }\n}"
+                            "body": "{\n    \"message\": \"La foto debe ser una imagen JPG, JPEG, PNG o WEBP.\",\n    \"errors\": {\n        \"photo\": [\n            \"La foto debe ser una imagen JPG, JPEG, PNG o WEBP.\"\n        ]\n    }\n}"
                         },
                         {
                             "name": "404 - No existe",
@@ -3604,8 +3612,7 @@
                                         {
                                             "key": "photo",
                                             "type": "file",
-                                            "src": [],
-                                            "description": "Obligatoria. Imagen jpg, jpeg, png o webp, máx. 2 MB. Reemplaza la foto anterior."
+                                            "src": []
                                         }
                                     ]
                                 }
@@ -3645,7 +3652,7 @@
                                 "{{user_id}}"
                             ]
                         },
-                        "description": "Elimina el usuario, **revoca todos sus tokens** y borra su foto del disco. Registra un `deleted` en la bitácora.\n\n**Regla:** nadie puede eliminarse a sí mismo → **403**.\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** `usuarios`.\n\n> Los ejemplos de respuesta son **representativos** (generados a partir del código; los `id`, nombres de archivo y fechas cambian). Se reemplazarán por las respuestas reales al probar."
+                        "description": "Elimina el usuario, **revoca todos sus tokens** y borra su foto del disco. Registra un `deleted` en la bitácora.\n\n**Regla:** nadie puede eliminarse a sí mismo → **403**.\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** `usuarios`."
                     },
                     "response": [
                         {
@@ -3694,13 +3701,13 @@
                                     }
                                 ],
                                 "url": {
-                                    "raw": "{{base_url}}/users/{{user_id}}",
+                                    "raw": "{{base_url}}/users/6b16970379e5dd6e670f9d59",
                                     "host": [
                                         "{{base_url}}"
                                     ],
                                     "path": [
                                         "users",
-                                        "{{user_id}}"
+                                        "6b16970379e5dd6e670f9d59"
                                     ]
                                 }
                             },
@@ -3728,13 +3735,13 @@
                                     }
                                 ],
                                 "url": {
-                                    "raw": "{{base_url}}/users/{{user_id}}",
+                                    "raw": "{{base_url}}/users/6751f0c2a1b2c3d4e5f60099",
                                     "host": [
                                         "{{base_url}}"
                                     ],
                                     "path": [
                                         "users",
-                                        "{{user_id}}"
+                                        "6751f0c2a1b2c3d4e5f60099"
                                     ]
                                 }
                             },
@@ -3756,7 +3763,10 @@
         },
         {
             "name": "Perfiles",
-            "description": "CRUD de perfiles y sus secciones. Requiere la sección `perfiles`.",
+            "description": {
+                "content": "CRUD de perfiles. Todas las rutas requieren token y la sección **`perfiles`**.\n\n| Request | Ruta |\n|---|---|\n| Listar | `GET /profiles` |\n| Crear | `POST /profiles` |\n| Ver (detalle del modal) | `GET /profiles/{{profile_id}}` |\n| Actualizar | `PATCH /profiles/{{profile_id}}` (solo los campos enviados) |\n| Eliminar | `DELETE /profiles/{{profile_id}}` |\n\n- Un perfil agrupa **secciones** (`productos`, `usuarios`, `perfiles`, `bitacora`); un usuario puede ver la unión de las secciones de todos sus perfiles.\n- El nombre es **único** y debe tener al menos una sección (claves de **Secciones → Listar**).\n- No se pueden cambiar las secciones de un perfil que tú tienes asignado (403) ni eliminar un perfil con usuarios (409).\n- **Crear perfil** guarda el `id` en `{{profile_id}}`.",
+                "type": "text/markdown"
+            },
             "item": [
                 {
                     "name": "Listar perfiles",
@@ -3778,7 +3788,7 @@
                                 "profiles"
                             ]
                         },
-                        "description": "Lista los perfiles con sus secciones (clave y nombre). `created_at` con formato `DD/MM/YYYY HH:MM`.\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** `perfiles`.\n\n> Los ejemplos de error de validación (422), 401, 403 y 404 son reales; los de éxito son representativos (los `id` cambian en cada instalación)."
+                        "description": "Lista los perfiles con sus secciones (clave y nombre). `created_at` con formato `DD/MM/YYYY HH:MM`.\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** `perfiles`."
                     },
                     "response": [
                         {
@@ -3812,7 +3822,7 @@
                                 }
                             ],
                             "cookie": [],
-                            "body": "{\n    \"data\": [\n        {\n            \"id\": \"6751f0c2a1b2c3d4e5f60030\",\n            \"code\": \"PRF-0002\",\n            \"name\": \"Almacén\",\n            \"sections\": [\n                {\n                    \"key\": \"productos\",\n                    \"name\": \"Productos\"\n                }\n            ],\n            \"created_at\": \"05/12/2026 19:10\"\n        },\n        {\n            \"id\": \"6751f0c2a1b2c3d4e5f60001\",\n            \"code\": \"PRF-0001\",\n            \"name\": \"Administrador\",\n            \"sections\": [\n                {\n                    \"key\": \"productos\",\n                    \"name\": \"Productos\"\n                },\n                {\n                    \"key\": \"usuarios\",\n                    \"name\": \"Usuarios\"\n                },\n                {\n                    \"key\": \"perfiles\",\n                    \"name\": \"Perfiles\"\n                },\n                {\n                    \"key\": \"bitacora\",\n                    \"name\": \"Bitácora\"\n                }\n            ],\n            \"created_at\": \"05/12/2026 18:30\"\n        }\n    ]\n}"
+                            "body": "{\n    \"data\": [\n        {\n            \"id\": \"6b169707b33d5be32e074184\",\n            \"code\": \"PRF-0003\",\n            \"name\": \"Solo productos\",\n            \"sections\": [\n                {\n                    \"key\": \"productos\",\n                    \"name\": \"Productos\"\n                }\n            ],\n            \"created_at\": \"07/12/2026 11:22\"\n        },\n        {\n            \"id\": \"6b169707b33d5be32e074182\",\n            \"code\": \"PRF-0002\",\n            \"name\": \"Solo bitácora\",\n            \"sections\": [\n                {\n                    \"key\": \"bitacora\",\n                    \"name\": \"Bitácora\"\n                }\n            ],\n            \"created_at\": \"07/12/2026 11:22\"\n        },\n        {\n            \"id\": \"6b16970279e5dd6e670f9d56\",\n            \"code\": \"PRF-0001\",\n            \"name\": \"Administrador\",\n            \"sections\": [\n                {\n                    \"key\": \"bitacora\",\n                    \"name\": \"Bitácora\"\n                },\n                {\n                    \"key\": \"perfiles\",\n                    \"name\": \"Perfiles\"\n                },\n                {\n                    \"key\": \"productos\",\n                    \"name\": \"Productos\"\n                },\n                {\n                    \"key\": \"usuarios\",\n                    \"name\": \"Usuarios\"\n                }\n            ],\n            \"created_at\": \"07/12/2026 11:22\"\n        }\n    ]\n}"
                         },
                         {
                             "name": "401 - Sin token",
@@ -3833,6 +3843,9 @@
                                     "path": [
                                         "profiles"
                                     ]
+                                },
+                                "auth": {
+                                    "type": "noauth"
                                 }
                             },
                             "status": "Unauthorized",
@@ -3907,7 +3920,7 @@
                                 "profiles"
                             ]
                         },
-                        "description": "Crea un perfil con sus secciones. `code` (`PRF-0001`) automático. Registra un `created` en la bitácora.\n\n**Validaciones (ProfileRequest):**\n- `name`: requerido, texto, máx. 100, **único** (al editar se ignora el propio perfil).\n- `sections`: requerido, arreglo con al menos 1 elemento.\n- `sections.*`: clave de una sección existente (ver **Secciones → Listar**).\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** `perfiles`.\n\n**Script de Tests:** guarda el `id` creado en `{{profile_id}}`.\n\n> Los ejemplos de error de validación (422), 401, 403 y 404 son reales; los de éxito son representativos (los `id` cambian en cada instalación).",
+                        "description": "Crea un perfil con sus secciones. `code` (`PRF-0001`) automático. Registra un `created` en la bitácora.\n\n**Validaciones (ProfileRequest):**\n- `name`: requerido, texto, máx. 100, **único** (al editar se ignora el propio perfil).\n- `sections`: requerido, arreglo con al menos 1 elemento.\n- `sections.*`: clave de una sección existente (ver **Secciones → Listar**).\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** `perfiles`.\n\n**Script de Tests:** guarda el `id` creado en `{{profile_id}}`.",
                         "body": {
                             "mode": "raw",
                             "raw": "{\n    \"name\": \"Almacén\",\n    \"sections\": [\n        \"productos\"\n    ]\n}",
@@ -3964,7 +3977,7 @@
                                 }
                             ],
                             "cookie": [],
-                            "body": "{\n    \"data\": {\n        \"id\": \"6751f0c2a1b2c3d4e5f60030\",\n        \"code\": \"PRF-0002\",\n        \"name\": \"Almacén\",\n        \"sections\": [\n            {\n                \"key\": \"productos\",\n                \"name\": \"Productos\"\n            }\n        ],\n        \"created_at\": \"05/12/2026 19:10\"\n    }\n}"
+                            "body": "{\n    \"data\": {\n        \"id\": \"6b1697a7101e223cef0bf559\",\n        \"code\": \"PRF-0004\",\n        \"name\": \"Almacén\",\n        \"sections\": [\n            {\n                \"key\": \"productos\",\n                \"name\": \"Productos\"\n            }\n        ],\n        \"created_at\": \"07/12/2026 11:25\"\n    }\n}"
                         },
                         {
                             "name": "422 - Campos requeridos",
@@ -4145,7 +4158,7 @@
                                 "{{profile_id}}"
                             ]
                         },
-                        "description": "Detalle del perfil para el modal: código, nombre, fecha de creación y secciones relacionadas.\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** `perfiles`.\n\n> Los ejemplos de error de validación (422), 401, 403 y 404 son reales; los de éxito son representativos (los `id` cambian en cada instalación)."
+                        "description": "Detalle del perfil para el modal: código, nombre, fecha de creación y secciones relacionadas.\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** `perfiles`."
                     },
                     "response": [
                         {
@@ -4180,7 +4193,7 @@
                                 }
                             ],
                             "cookie": [],
-                            "body": "{\n    \"data\": {\n        \"id\": \"6751f0c2a1b2c3d4e5f60030\",\n        \"code\": \"PRF-0002\",\n        \"name\": \"Almacén\",\n        \"sections\": [\n            {\n                \"key\": \"productos\",\n                \"name\": \"Productos\"\n            }\n        ],\n        \"created_at\": \"05/12/2026 19:10\"\n    }\n}"
+                            "body": "{\n    \"data\": {\n        \"id\": \"6b1697a7101e223cef0bf559\",\n        \"code\": \"PRF-0004\",\n        \"name\": \"Almacén\",\n        \"sections\": [\n            {\n                \"key\": \"productos\",\n                \"name\": \"Productos\"\n            }\n        ],\n        \"created_at\": \"07/12/2026 11:25\"\n    }\n}"
                         },
                         {
                             "name": "404 - No existe",
@@ -4194,13 +4207,13 @@
                                     }
                                 ],
                                 "url": {
-                                    "raw": "{{base_url}}/profiles/{{profile_id}}",
+                                    "raw": "{{base_url}}/profiles/6751f0c2a1b2c3d4e5f60099",
                                     "host": [
                                         "{{base_url}}"
                                     ],
                                     "path": [
                                         "profiles",
-                                        "{{profile_id}}"
+                                        "6751f0c2a1b2c3d4e5f60099"
                                     ]
                                 }
                             },
@@ -4244,7 +4257,7 @@
                                 "{{profile_id}}"
                             ]
                         },
-                        "description": "Edición **parcial** de un perfil: solo se validan y guardan los campos enviados (`sometimes`). Registra un `updated` en la bitácora.\n\n`PUT /profiles/{id}` apunta al mismo método (lo registra `apiResource`), así que también acepta campos parciales.\n\n**Validaciones (UpdateProfileRequest, hereda de ProfileRequest; todos opcionales):**\n- `name`: texto, máx. 100, **único** (al editar se ignora el propio perfil).\n- `sections`: si se envía, arreglo con al menos 1 elemento (`[]` → 422).\n- `sections.*`: clave de una sección existente (ver **Secciones → Listar**).\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** `perfiles`.\n\n**403:** no se pueden cambiar las secciones de un perfil que el usuario tiene asignado (evita darse más permisos o dejar el sistema sin acceso). El nombre sí se puede cambiar: si no se envía `sections`, no se compara nada.\n\n> Todos los ejemplos son respuestas reales; los `id` cambian en cada instalación.",
+                        "description": "Edición **parcial** de un perfil: solo se validan y guardan los campos enviados (`sometimes`). Registra un `updated` en la bitácora.\n\n`PUT /profiles/{id}` apunta al mismo método (lo registra `apiResource`), así que también acepta campos parciales.\n\n**Validaciones (UpdateProfileRequest, hereda de ProfileRequest; todos opcionales):**\n- `name`: texto, máx. 100, **único** (al editar se ignora el propio perfil).\n- `sections`: si se envía, arreglo con al menos 1 elemento (`[]` → 422).\n- `sections.*`: clave de una sección existente (ver **Secciones → Listar**).\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** `perfiles`.\n\n**403:** no se pueden cambiar las secciones de un perfil que el usuario tiene asignado (evita darse más permisos o dejar el sistema sin acceso). El nombre sí se puede cambiar: si no se envía `sections`, no se compara nada.",
                         "body": {
                             "mode": "raw",
                             "raw": "{\n    \"name\": \"Almacén\",\n    \"sections\": [\n        \"productos\",\n        \"bitacora\"\n    ]\n}",
@@ -4302,7 +4315,7 @@
                                 }
                             ],
                             "cookie": [],
-                            "body": "{\n    \"data\": {\n        \"id\": \"6b14f9fb8e6a59fadc0eeb63\",\n        \"code\": \"PRF-0003\",\n        \"name\": \"Almacén\",\n        \"sections\": [\n            {\n                \"key\": \"bitacora\",\n                \"name\": \"Bitácora\"\n            },\n            {\n                \"key\": \"productos\",\n                \"name\": \"Productos\"\n            }\n        ],\n        \"created_at\": \"06/12/2026 06:00\"\n    }\n}"
+                            "body": "{\n    \"data\": {\n        \"id\": \"6b1697a7101e223cef0bf559\",\n        \"code\": \"PRF-0004\",\n        \"name\": \"Almacén\",\n        \"sections\": [\n            {\n                \"key\": \"bitacora\",\n                \"name\": \"Bitácora\"\n            },\n            {\n                \"key\": \"productos\",\n                \"name\": \"Productos\"\n            }\n        ],\n        \"created_at\": \"07/12/2026 11:25\"\n    }\n}"
                         },
                         {
                             "name": "200 - Solo nombre en perfil propio",
@@ -4321,13 +4334,13 @@
                                     }
                                 ],
                                 "url": {
-                                    "raw": "{{base_url}}/profiles/6b14c0bd11d3716f00051376",
+                                    "raw": "{{base_url}}/profiles/6b16970279e5dd6e670f9d56",
                                     "host": [
                                         "{{base_url}}"
                                     ],
                                     "path": [
                                         "profiles",
-                                        "6b14c0bd11d3716f00051376"
+                                        "6b16970279e5dd6e670f9d56"
                                     ]
                                 },
                                 "body": {
@@ -4350,7 +4363,7 @@
                                 }
                             ],
                             "cookie": [],
-                            "body": "{\n    \"data\": {\n        \"id\": \"6b14c0bd11d3716f00051376\",\n        \"code\": \"PRF-0001\",\n        \"name\": \"Administrador General\",\n        \"sections\": [\n            {\n                \"key\": \"bitacora\",\n                \"name\": \"Bitácora\"\n            },\n            {\n                \"key\": \"perfiles\",\n                \"name\": \"Perfiles\"\n            },\n            {\n                \"key\": \"productos\",\n                \"name\": \"Productos\"\n            },\n            {\n                \"key\": \"usuarios\",\n                \"name\": \"Usuarios\"\n            }\n        ],\n        \"created_at\": \"06/12/2026 01:56\"\n    }\n}"
+                            "body": "{\n    \"data\": {\n        \"id\": \"6b16970279e5dd6e670f9d56\",\n        \"code\": \"PRF-0001\",\n        \"name\": \"Administrador General\",\n        \"sections\": [\n            {\n                \"key\": \"bitacora\",\n                \"name\": \"Bitácora\"\n            },\n            {\n                \"key\": \"perfiles\",\n                \"name\": \"Perfiles\"\n            },\n            {\n                \"key\": \"productos\",\n                \"name\": \"Productos\"\n            },\n            {\n                \"key\": \"usuarios\",\n                \"name\": \"Usuarios\"\n            }\n        ],\n        \"created_at\": \"07/12/2026 11:22\"\n    }\n}"
                         },
                         {
                             "name": "422 - Sin secciones",
@@ -4418,7 +4431,7 @@
                                 ],
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"name\": \"Administrador General\",\n    \"sections\": [\n        \"productos\"\n    ]\n}",
+                                    "raw": "{\n    \"sections\": [\n        \"productos\"\n    ]\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -4426,13 +4439,13 @@
                                     }
                                 },
                                 "url": {
-                                    "raw": "{{base_url}}/profiles/6b14c0bd11d3716f00051376",
+                                    "raw": "{{base_url}}/profiles/6b16970279e5dd6e670f9d56",
                                     "host": [
                                         "{{base_url}}"
                                     ],
                                     "path": [
                                         "profiles",
-                                        "6b14c0bd11d3716f00051376"
+                                        "6b16970279e5dd6e670f9d56"
                                     ]
                                 }
                             },
@@ -4471,7 +4484,7 @@
                                 "{{profile_id}}"
                             ]
                         },
-                        "description": "Elimina el perfil **solo si ningún usuario lo tiene asignado**; si no, responde 409. Registra un `deleted` en la bitácora.\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** `perfiles`.\n\n> Los ejemplos de error de validación (422), 401, 403 y 404 son reales; los de éxito son representativos (los `id` cambian en cada instalación)."
+                        "description": "Elimina el perfil **solo si ningún usuario lo tiene asignado**; si no, responde 409. Registra un `deleted` en la bitácora.\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** `perfiles`."
                     },
                     "response": [
                         {
@@ -4520,13 +4533,13 @@
                                     }
                                 ],
                                 "url": {
-                                    "raw": "{{base_url}}/profiles/{{profile_id}}",
+                                    "raw": "{{base_url}}/profiles/6b169707b33d5be32e074182",
                                     "host": [
                                         "{{base_url}}"
                                     ],
                                     "path": [
                                         "profiles",
-                                        "{{profile_id}}"
+                                        "6b169707b33d5be32e074182"
                                     ]
                                 }
                             },
@@ -4554,13 +4567,13 @@
                                     }
                                 ],
                                 "url": {
-                                    "raw": "{{base_url}}/profiles/{{profile_id}}",
+                                    "raw": "{{base_url}}/profiles/6751f0c2a1b2c3d4e5f60099",
                                     "host": [
                                         "{{base_url}}"
                                     ],
                                     "path": [
                                         "profiles",
-                                        "{{profile_id}}"
+                                        "6751f0c2a1b2c3d4e5f60099"
                                     ]
                                 }
                             },
@@ -4582,7 +4595,10 @@
         },
         {
             "name": "Secciones",
-            "description": "Catálogo de secciones para asignar a perfiles. Requiere la sección `perfiles`.",
+            "description": {
+                "content": "Catálogo de secciones que se asignan a los perfiles (lo usa el formulario de perfiles).\n\n| Request | Ruta |\n|---|---|\n| Listar | `GET /sections` |\n\n- Requiere token y la sección **`perfiles`**: solo quien administra perfiles necesita el catálogo.\n- Cada sección tiene una **clave** (`productos`, `usuarios`, `perfiles`, `bitacora`), que es la que se envía en `sections` y la que valida el middleware `section:<clave>`.",
+                "type": "text/markdown"
+            },
             "item": [
                 {
                     "name": "Listar secciones",
@@ -4604,7 +4620,7 @@
                                 "sections"
                             ]
                         },
-                        "description": "Catálogo de secciones disponibles para asignar a un perfil (ordenado por nombre). Lo usa el formulario de perfiles.\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** `perfiles`.\n\n> Los ejemplos de error de validación (422), 401, 403 y 404 son reales; los de éxito son representativos (los `id` cambian en cada instalación)."
+                        "description": "Catálogo de secciones disponibles para asignar a un perfil (ordenado por nombre). Lo usa el formulario de perfiles.\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** `perfiles`."
                     },
                     "response": [
                         {
@@ -4638,7 +4654,7 @@
                                 }
                             ],
                             "cookie": [],
-                            "body": "{\n    \"data\": [\n        {\n            \"key\": \"bitacora\",\n            \"name\": \"Bitácora\",\n            \"id\": \"6751f0c2a1b2c3d4e5f60043\"\n        },\n        {\n            \"key\": \"perfiles\",\n            \"name\": \"Perfiles\",\n            \"id\": \"6751f0c2a1b2c3d4e5f60042\"\n        },\n        {\n            \"key\": \"productos\",\n            \"name\": \"Productos\",\n            \"id\": \"6751f0c2a1b2c3d4e5f60040\"\n        },\n        {\n            \"key\": \"usuarios\",\n            \"name\": \"Usuarios\",\n            \"id\": \"6751f0c2a1b2c3d4e5f60041\"\n        }\n    ]\n}"
+                            "body": "{\n    \"data\": [\n        {\n            \"key\": \"bitacora\",\n            \"name\": \"Bitácora\",\n            \"id\": \"6b16970279e5dd6e670f9d55\"\n        },\n        {\n            \"key\": \"perfiles\",\n            \"name\": \"Perfiles\",\n            \"id\": \"6b16970279e5dd6e670f9d54\"\n        },\n        {\n            \"key\": \"productos\",\n            \"name\": \"Productos\",\n            \"id\": \"6b16970279e5dd6e670f9d52\"\n        },\n        {\n            \"key\": \"usuarios\",\n            \"name\": \"Usuarios\",\n            \"id\": \"6b16970279e5dd6e670f9d53\"\n        }\n    ]\n}"
                         },
                         {
                             "name": "403 - Sin la sección perfiles",
@@ -4679,7 +4695,10 @@
         },
         {
             "name": "Bitácora",
-            "description": "Consulta de la bitácora de cambios. Requiere la sección `bitacora`.",
+            "description": {
+                "content": "Historial de cambios de productos, perfiles y usuarios. Requiere token y la sección **`bitacora`**.\n\n| Request | Ruta |\n|---|---|\n| Listar | `GET /audit-logs?model=&model_id=&page=` |\n\n- Cada registro guarda la acción (`created`, `updated`, `deleted`, `password_reset`), quién la hizo, la fecha y el estado **anterior** (`before`) y **actual** (`after`) para compararlos.\n- `changed_fields` lista solo los campos que cambiaron. La contraseña nunca se guarda.\n- Filtros opcionales: `model` (`Product`, `Profile`, `User`) y `model_id`. Viene paginada, del más reciente al más antiguo.",
+                "type": "text/markdown"
+            },
             "item": [
                 {
                     "name": "Listar bitácora",
@@ -4719,7 +4738,7 @@
                                 }
                             ]
                         },
-                        "description": "Lista la bitácora de cambios, del más reciente al más antiguo, **paginada de 50 en 50** (`?page=2`).\n\n**Filtros opcionales:**\n- `model`: `Product`, `Profile` o `User`.\n- `model_id`: id del documento.\n\nCada registro tiene `action` (`created`, `updated`, `deleted` o `password_reset` en la recuperación de contraseña), `changed_fields`, `before` y `after` (la contraseña nunca se guarda).\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** `bitacora`.\n\n> Los ejemplos de error de validación (422), 401, 403 y 404 son reales; los de éxito son representativos (los `id` cambian en cada instalación)."
+                        "description": "Lista la bitácora de cambios, del más reciente al más antiguo, **paginada de 50 en 50** (`?page=2`).\n\n**Filtros opcionales:**\n- `model`: `Product`, `Profile` o `User`.\n- `model_id`: id del documento.\n\nCada registro tiene `action` (`created`, `updated`, `deleted` o `password_reset` en la recuperación de contraseña), `changed_fields`, `before` y `after` (la contraseña nunca se guarda).\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** `bitacora`."
                     },
                     "response": [
                         {
@@ -4744,19 +4763,11 @@
                                     "query": [
                                         {
                                             "key": "model",
-                                            "value": "Product",
-                                            "description": "Product, Profile o User"
+                                            "value": "Product"
                                         },
                                         {
                                             "key": "model_id",
-                                            "value": "{{product_id}}",
-                                            "description": "id del documento"
-                                        },
-                                        {
-                                            "key": "page",
-                                            "value": "1",
-                                            "description": "Página (50 registros por página)",
-                                            "disabled": true
+                                            "value": "{{product_id}}"
                                         }
                                     ]
                                 }
@@ -4771,7 +4782,7 @@
                                 }
                             ],
                             "cookie": [],
-                            "body": "{\n    \"data\": [\n        {\n            \"id\": \"6751f0c2a1b2c3d4e5f60050\",\n            \"model\": \"Product\",\n            \"model_id\": \"6751f0c2a1b2c3d4e5f60020\",\n            \"model_code\": \"PRD-0007\",\n            \"action\": \"updated\",\n            \"changed_fields\": [\n                \"price\"\n            ],\n            \"before\": {\n                \"name\": \"Lápiz de grafito 2B\",\n                \"brand\": \"Faber-Castell\",\n                \"price\": 25.5,\n                \"code\": \"PRD-0007\"\n            },\n            \"after\": {\n                \"name\": \"Lápiz de grafito 2B\",\n                \"brand\": \"Faber-Castell\",\n                \"price\": 29.9,\n                \"code\": \"PRD-0007\"\n            },\n            \"user\": \"Administrador\",\n            \"created_at\": \"05/12/2026 19:20\"\n        }\n    ],\n    \"links\": {\n        \"first\": \"http://127.0.0.1:8000/api/audit-logs?page=1\",\n        \"last\": \"http://127.0.0.1:8000/api/audit-logs?page=1\",\n        \"prev\": null,\n        \"next\": null\n    },\n    \"meta\": {\n        \"current_page\": 1,\n        \"from\": 1,\n        \"last_page\": 1,\n        \"path\": \"http://127.0.0.1:8000/api/audit-logs\",\n        \"per_page\": 50,\n        \"to\": 1,\n        \"total\": 1\n    }\n}"
+                            "body": "{\n    \"data\": [\n        {\n            \"id\": \"6b16979e101e223cef0bf557\",\n            \"model\": \"Product\",\n            \"model_id\": \"6b169798101e223cef0bf555\",\n            \"model_code\": \"PRD-0007\",\n            \"action\": \"updated\",\n            \"changed_fields\": [\n                \"price\"\n            ],\n            \"before\": {\n                \"name\": \"Lápiz de grafito 2B\",\n                \"brand\": \"Faber-Castell\",\n                \"price\": 25.5,\n                \"code\": \"PRD-0007\",\n                \"created_at\": \"2026-12-07T11:25:12.849000Z\",\n                \"id\": \"6b169798101e223cef0bf555\"\n            },\n            \"after\": {\n                \"name\": \"Lápiz de grafito 2B\",\n                \"brand\": \"Faber-Castell\",\n                \"price\": 59.9,\n                \"code\": \"PRD-0007\",\n                \"created_at\": \"2026-12-07T11:25:12.849000Z\",\n                \"id\": {\n                    \"$oid\": \"6b169798101e223cef0bf555\"\n                }\n            },\n            \"user\": \"Administrador General\",\n            \"created_at\": \"07/12/2026 11:25\"\n        },\n        {\n            \"id\": \"6b169798101e223cef0bf556\",\n            \"model\": \"Product\",\n            \"model_id\": \"6b169798101e223cef0bf555\",\n            \"model_code\": \"PRD-0007\",\n            \"action\": \"created\",\n            \"changed_fields\": [],\n            \"before\": null,\n            \"after\": {\n                \"name\": \"Lápiz de grafito 2B\",\n                \"brand\": \"Faber-Castell\",\n                \"price\": 25.5,\n                \"code\": \"PRD-0007\",\n                \"created_at\": \"2026-12-07T11:25:12.849000Z\",\n                \"id\": {\n                    \"$oid\": \"6b169798101e223cef0bf555\"\n                }\n            },\n            \"user\": \"Administrador General\",\n            \"created_at\": \"07/12/2026 11:25\"\n        }\n    ],\n    \"links\": {\n        \"first\": \"http://127.0.0.1:8000/api/audit-logs?page=1\",\n        \"last\": \"http://127.0.0.1:8000/api/audit-logs?page=1\",\n        \"prev\": null,\n        \"next\": null\n    },\n    \"meta\": {\n        \"current_page\": 1,\n        \"from\": 1,\n        \"last_page\": 1,\n        \"links\": [\n            {\n                \"url\": null,\n                \"label\": \"&laquo; Anterior\",\n                \"active\": false\n            },\n            {\n                \"url\": \"http://127.0.0.1:8000/api/audit-logs?page=1\",\n                \"label\": \"1\",\n                \"active\": true\n            },\n            {\n                \"url\": null,\n                \"label\": \"Siguiente &raquo;\",\n                \"active\": false\n            }\n        ],\n        \"path\": \"http://127.0.0.1:8000/api/audit-logs\",\n        \"per_page\": 50,\n        \"to\": 2,\n        \"total\": 2\n    }\n}"
                         },
                         {
                             "name": "401 - Sin token",
@@ -4795,21 +4806,16 @@
                                     "query": [
                                         {
                                             "key": "model",
-                                            "value": "Product",
-                                            "description": "Product, Profile o User"
+                                            "value": "Product"
                                         },
                                         {
                                             "key": "model_id",
-                                            "value": "{{product_id}}",
-                                            "description": "id del documento"
-                                        },
-                                        {
-                                            "key": "page",
-                                            "value": "1",
-                                            "description": "Página (50 registros por página)",
-                                            "disabled": true
+                                            "value": "{{product_id}}"
                                         }
                                     ]
+                                },
+                                "auth": {
+                                    "type": "noauth"
                                 }
                             },
                             "status": "Unauthorized",
@@ -4846,19 +4852,11 @@
                                     "query": [
                                         {
                                             "key": "model",
-                                            "value": "Product",
-                                            "description": "Product, Profile o User"
+                                            "value": "Product"
                                         },
                                         {
                                             "key": "model_id",
-                                            "value": "{{product_id}}",
-                                            "description": "id del documento"
-                                        },
-                                        {
-                                            "key": "page",
-                                            "value": "1",
-                                            "description": "Página (50 registros por página)",
-                                            "disabled": true
+                                            "value": "{{product_id}}"
                                         }
                                     ]
                                 }
@@ -4881,7 +4879,10 @@
         },
         {
             "name": "Exportaciones",
-            "description": "Descargas del listado de cada módulo en PDF o Excel: `GET /{módulo}/export/{format}` con `format` = `pdf` | `excel`.\n\nCada ruta usa el mismo permiso de sección que su listado. Todas comparten `ExportService` (PDF con la vista `exports.table`, Excel con `TableExport`).",
+            "description": {
+                "content": "Descarga del listado de cada módulo en PDF o Excel.\n\n| Módulo | Ruta | Sección |\n|---|---|---|\n| Productos | `GET /products/export/{pdf\\|excel}` | `productos` |\n| Usuarios | `GET /users/export/{pdf\\|excel}` | `usuarios` |\n| Perfiles | `GET /profiles/export/{pdf\\|excel}` | `perfiles` |\n\n- Cada ruta usa el mismo permiso que su listado. Un formato distinto de `pdf` o `excel` responde 404.\n- El nombre del archivo viene en `Content-Disposition` (por ejemplo, `productos-20261207-112615.pdf`).\n- En Postman usa **Send and Download** para guardar el archivo.\n- Las tres comparten `ExportService` (PDF con la vista `exports.table`, Excel con `TableExport`).",
+                "type": "text/markdown"
+            },
             "item": [
                 {
                     "name": "Exportar productos (PDF)",
@@ -4941,7 +4942,7 @@
                                 },
                                 {
                                     "key": "Content-Disposition",
-                                    "value": "attachment; filename=productos-20261207-012621.pdf"
+                                    "value": "attachment; filename=productos-20261207-112606.pdf"
                                 }
                             ],
                             "cookie": [],
@@ -5080,7 +5081,7 @@
                                 },
                                 {
                                     "key": "Content-Disposition",
-                                    "value": "attachment; filename=productos-20261207-012621.xlsx"
+                                    "value": "attachment; filename=productos-20261207-112609.xlsx"
                                 }
                             ],
                             "cookie": [],
@@ -5281,7 +5282,7 @@
                                 },
                                 {
                                     "key": "Content-Disposition",
-                                    "value": "attachment; filename=usuarios-20261207-012621.pdf"
+                                    "value": "attachment; filename=usuarios-20261207-112613.pdf"
                                 }
                             ],
                             "cookie": [],
@@ -5420,7 +5421,7 @@
                                 },
                                 {
                                     "key": "Content-Disposition",
-                                    "value": "attachment; filename=usuarios-20261207-012621.xlsx"
+                                    "value": "attachment; filename=usuarios-20261207-112615.xlsx"
                                 }
                             ],
                             "cookie": [],
@@ -5559,7 +5560,7 @@
                                 },
                                 {
                                     "key": "Content-Disposition",
-                                    "value": "attachment; filename=perfiles-20261207-012621.pdf"
+                                    "value": "attachment; filename=perfiles-20261207-112617.pdf"
                                 }
                             ],
                             "cookie": [],
@@ -5698,7 +5699,7 @@
                                 },
                                 {
                                     "key": "Content-Disposition",
-                                    "value": "attachment; filename=perfiles-20261207-012621.xlsx"
+                                    "value": "attachment; filename=perfiles-20261207-112639.xlsx"
                                 }
                             ],
                             "cookie": [],

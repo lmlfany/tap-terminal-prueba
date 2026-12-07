@@ -2,7 +2,7 @@
 
 Sistema de administración de **productos, usuarios y perfiles** con control de acceso por secciones, bitácora de cambios y exportación a PDF/Excel.
 
-> Estado actual: backend y frontend completos: **autenticación, recuperación de contraseña, "Mi cuenta", permisos por sección, productos, perfiles, usuarios, bitácora y exportaciones PDF/Excel** (ver [Checklist](#checklist-del-pdf)), con pruebas Feature y CI en GitHub Actions. Pendiente opcional: Swagger.
+> Estado actual: backend y frontend completos: **autenticación, recuperación de contraseña, "Mi cuenta", permisos por sección, productos, perfiles, usuarios, bitácora y exportaciones PDF/Excel** (ver [checklist](docs/checklist.md)), con pruebas Feature y CI en GitHub Actions. Pendiente opcional: Swagger.
 
 ## Documentación
 
@@ -10,6 +10,7 @@ Sistema de administración de **productos, usuarios y perfiles** con control de 
 |---|---|
 | **[Backend](backend/README.md)** | Instalación, variables de entorno, seeder, convenciones de la API y **detalle de cada endpoint con todas sus respuestas** |
 | **[Frontend](frontend/README.md)** | Instalación, estructura, rutas y permisos, sesión, manejo de errores, modales, componentes compartidos y estado de las pantallas |
+| [Checklist](docs/checklist.md) | Requisitos del PDF y su estado (backend, frontend y extras) |
 | [Postman](docs/postman/) | Colección v2.1 y environment local ([cómo importarla](backend/README.md#colección-de-postman)) |
 
 **Inicio rápido:**
@@ -33,11 +34,12 @@ Sistema de administración de **productos, usuarios y perfiles** con control de 
 ## Estructura del repositorio
 
 ```
-/backend        -> API Laravel 11 (ver backend/README.md)
-/.github        -> workflow de CI (GitHub Actions)
-/frontend       -> App Angular 19 (ver frontend/README.md)
-/docs/postman   -> colección y environment de Postman
-/docs/diseño    -> referencias visuales de pantallas y modales
+/backend            -> API Laravel 11 (ver backend/README.md)
+/frontend           -> App Angular 19 (ver frontend/README.md)
+/.github            -> workflow de CI (GitHub Actions)
+/docs/postman       -> colección y environment de Postman
+/docs/checklist.md  -> requisitos del PDF y su estado
+/docs/diseño        -> referencias visuales de pantallas y modales
 README.md
 ```
 
@@ -177,55 +179,6 @@ Cada alta, cambio o baja de **productos, perfiles y usuarios** queda registrada 
 Además de la bitácora, cada recuperación exitosa deja una línea informativa en `storage/logs/laravel.log` con solo el `user_id` (`Recuperación de contraseña {"user_id":"..."}`). No incluye el correo ni la contraseña.
 
 Se consulta con `GET /api/audit-logs`, con filtros por `model` y `model_id` y paginación ([detalle](backend/README.md#get-audit-logs)). Solo pueden verla los perfiles con la sección `bitacora`.
-
----
-
-## Checklist del PDF
-
-### Autenticación
-- [x] Login / Logout *(backend)*
-- [x] Login / Logout *(frontend)*
-- [x] Recuperación de contraseña: valida que el usuario exista y envía credenciales al correo registrado *(backend)*
-- [x] Pantalla de recuperación de contraseña *(frontend)*
-- [x] "Mi cuenta": editar nombre, teléfono, foto y contraseña propios *(backend y frontend)*
-
-### Productos
-- [x] Listado (Código, Nombre, Precio, Fecha `DD/MM/YYYY HH:MM`) *(backend)*
-- [x] Acciones: Editar, Eliminar, Ver *(backend)*
-- [x] Descarga PDF y Excel *(backend)*
-- [x] Alta con código autogenerado y validaciones *(backend)*
-- [x] Edición parcial (`PATCH`, campos opcionales) *(backend)*
-- [x] Pantalla: tabla con orden por columna y paginación, buscador, Ver / Editar / Eliminar, alta en modal con validaciones y descarga PDF/Excel *(frontend)*
-
-### Usuarios
-- [x] Listado (Código, Usuario, Nombre, Fecha `DD/MM/YYYY HH:MM`) *(backend)*
-- [x] Acciones: Editar, Eliminar, Detalle (Usuario, Nombre, Teléfono, Foto, Perfiles relacionados) *(backend)*
-- [x] Descarga PDF y Excel *(backend)*
-- [x] Alta: código autogenerado, foto requerida, correo único, teléfono con código de país *(backend)*
-- [x] Contraseña aleatoria enviada por correo al crear el usuario *(backend)*
-- [x] Edición parcial (`PATCH`, campos opcionales) y cambio de foto en su propio endpoint *(backend)*
-- [x] Pantalla: tabla con perfiles, orden por columna y paginación, buscador, Detalle / Editar / Eliminar, alta con foto y descarga PDF/Excel *(frontend)*
-
-### Perfiles
-- [x] Listado (Código, Nombre, Fecha) *(backend)*
-- [x] Acciones: Editar, Eliminar, Detalle con secciones relacionadas *(backend)*
-- [x] Descarga PDF y Excel *(backend)*
-- [x] Edición parcial (`PATCH`, campos opcionales) *(backend)*
-- [x] Pantalla: tabla con orden por columna y paginación, buscador, detalle en modal con secciones, Editar / Eliminar y descarga PDF/Excel *(frontend)*
-
-### Consideraciones adicionales
-- [x] Accesos por sección: middleware en backend
-- [x] Accesos por sección: guards y menú en frontend
-- [x] Contraseñas hasheadas (cast `hashed` → bcrypt)
-- [x] Validación con FormRequest *(login, recuperación, productos, perfiles, usuarios y Mi cuenta)*
-- [x] Validación con Reactive Forms *(login, recuperación, productos, perfiles, usuarios y Mi cuenta)*, con los errores 422 del backend en cada campo
-- [x] Bitácora (trait `Auditable` → `audit_logs`) *(backend)*
-- [x] Pantalla de bitácora: filtro por módulo, paginación y comparación anterior/actual en modal *(frontend)*
-
-### Extras
-- [x] Pruebas Feature con PHPUnit sobre una base `tap_test` ([cómo correrlas](backend/README.md#pruebas-y-ci))
-- [x] CI con GitHub Actions: Pint, pruebas del backend y build del frontend
-- [ ] Swagger
 
 ---
 

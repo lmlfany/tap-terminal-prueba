@@ -325,18 +325,18 @@ Inicia sesión con correo y contraseña. Devuelve un token Bearer, el usuario y 
 **200 OK** (el token se ocultó)
 ```json
 {
-    "token": "6b14c723c712c2f35d0d44d2|<token-de-ejemplo>",
+    "token": "6b16978f101e223cef0bf552|<token-de-ejemplo>",
     "user": {
-        "id": "6b14c0be11d3716f00051377",
+        "id": "6b16970379e5dd6e670f9d59",
         "code": "USR-0001",
         "email": "admin@tapterminal.test",
         "name": "Administrador",
         "phone": null,
         "photo_url": null,
         "profiles": [
-            { "id": "6b14c0bd11d3716f00051376", "code": "PRF-0001", "name": "Administrador" }
+            { "id": "6b16970279e5dd6e670f9d56", "code": "PRF-0001", "name": "Administrador" }
         ],
-        "created_at": "06/12/2026 01:56"
+        "created_at": "07/12/2026 11:22"
     },
     "sections": ["productos", "usuarios", "perfiles", "bitacora"]
 }
@@ -401,16 +401,16 @@ Devuelve el usuario autenticado y sus secciones. El frontend lo usa para reconst
 ```json
 {
     "user": {
-        "id": "6b14c0be11d3716f00051377",
+        "id": "6b16970379e5dd6e670f9d59",
         "code": "USR-0001",
         "email": "admin@tapterminal.test",
         "name": "Administrador",
         "phone": null,
         "photo_url": null,
         "profiles": [
-            { "id": "6b14c0bd11d3716f00051376", "code": "PRF-0001", "name": "Administrador" }
+            { "id": "6b16970279e5dd6e670f9d56", "code": "PRF-0001", "name": "Administrador" }
         ],
-        "created_at": "06/12/2026 01:56"
+        "created_at": "07/12/2026 11:22"
     },
     "sections": ["productos", "usuarios", "perfiles", "bitacora"]
 }
@@ -593,12 +593,12 @@ Lista todos los productos, del más reciente al más antiguo. `price` es numéri
 {
     "data": [
         {
-            "id": "6751f0c2a1b2c3d4e5f60010",
-            "code": "PRD-0001",
-            "name": "Sketchbook A5 papel marfil",
-            "brand": "Canson",
-            "price": 189,
-            "created_at": "05/12/2026 18:30"
+            "id": "6b16970579e5dd6e670f9d65",
+            "code": "PRD-0006",
+            "name": "Puntas de repuesto para lápiz digital",
+            "brand": "Huion",
+            "price": 129.9,
+            "created_at": "07/12/2026 11:22"
         }
     ]
 }
@@ -621,12 +621,12 @@ Crea un producto. `code` y `created_at` se generan solos. Registra un `created` 
 ```json
 {
     "data": {
-        "id": "6751f0c2a1b2c3d4e5f60020",
+        "id": "6b169798101e223cef0bf555",
         "code": "PRD-0007",
         "name": "Lápiz de grafito 2B",
         "brand": "Faber-Castell",
         "price": 25.5,
-        "created_at": "05/12/2026 19:05"
+        "created_at": "07/12/2026 11:25"
     }
 }
 ```
@@ -668,10 +668,7 @@ Crea un producto. `code` y `created_at` se generan solos. Registra un `created` 
 {
     "message": "El campo precio debe ser numérico. (y 1 error más)",
     "errors": {
-        "price": [
-            "El campo precio debe ser numérico.",
-            "El campo precio debe tener 0-2 cifras decimales."
-        ]
+        "price": ["El campo precio debe ser numérico.", "El campo precio debe tener 0-2 cifras decimales."]
     }
 }
 ```
@@ -705,12 +702,12 @@ Edición parcial: solo se validan y guardan los campos enviados (`sometimes`), c
 ```json
 {
     "data": {
-        "id": "6b1610f697574395c4001c36",
-        "code": "PRD-0010",
+        "id": "6b169798101e223cef0bf555",
+        "code": "PRD-0007",
         "name": "Lápiz de grafito 2B",
         "brand": "Faber-Castell",
         "price": 59.9,
-        "created_at": "07/12/2026 01:50"
+        "created_at": "07/12/2026 11:25"
     }
 }
 ```
@@ -753,16 +750,13 @@ En la respuesta, `sections` trae la clave **y el nombre** de cada sección, list
 {
     "data": [
         {
-            "id": "6751f0c2a1b2c3d4e5f60001",
-            "code": "PRF-0001",
-            "name": "Administrador",
+            "id": "6b169707b33d5be32e074184",
+            "code": "PRF-0003",
+            "name": "Solo productos",
             "sections": [
-                { "key": "productos", "name": "Productos" },
-                { "key": "usuarios", "name": "Usuarios" },
-                { "key": "perfiles", "name": "Perfiles" },
-                { "key": "bitacora", "name": "Bitácora" }
+                { "key": "productos", "name": "Productos" }
             ],
-            "created_at": "05/12/2026 18:30"
+            "created_at": "07/12/2026 11:22"
         }
     ]
 }
@@ -782,13 +776,13 @@ En la respuesta, `sections` trae la clave **y el nombre** de cada sección, list
 ```json
 {
     "data": {
-        "id": "6751f0c2a1b2c3d4e5f60030",
-        "code": "PRF-0002",
+        "id": "6b1697a7101e223cef0bf559",
+        "code": "PRF-0004",
         "name": "Almacén",
         "sections": [
             { "key": "productos", "name": "Productos" }
         ],
-        "created_at": "05/12/2026 19:10"
+        "created_at": "07/12/2026 11:25"
     }
 }
 ```
@@ -904,20 +898,16 @@ Lista los usuarios con sus perfiles, del más reciente al más antiguo. Los perf
 {
     "data": [
         {
-            "id": "6751f0c2a1b2c3d4e5f60060",
-            "code": "USR-0002",
+            "id": "6b1697b4101e223cef0bf55d",
+            "code": "USR-0004",
             "email": "ana.lopez@example.com",
             "name": "Ana López",
             "phone": "+5215512345678",
-            "photo_url": "http://127.0.0.1:8000/storage/users/9fQ2kV7rTzL1mXc4bN8sH0aWdE6yUoPi3jKg5RtA.jpg",
+            "photo_url": "http://127.0.0.1:8000/storage/users/FC5P7yp0JfkbToIK9X3oLXv18me5ha63HU66eHYW.png",
             "profiles": [
-                {
-                    "id": "6751f0c2a1b2c3d4e5f60030",
-                    "code": "PRF-0002",
-                    "name": "Supervisor"
-                }
+                { "id": "6b1697a7101e223cef0bf559", "code": "PRF-0004", "name": "Almacén" }
             ],
-            "created_at": "06/12/2026 10:15"
+            "created_at": "07/12/2026 11:25"
         }
     ]
 }
@@ -939,16 +929,16 @@ Crea un usuario. Body en **`multipart/form-data`** (lleva archivo). `code` y `cr
 ```json
 {
     "data": {
-        "id": "6751f0c2a1b2c3d4e5f60060",
-        "code": "USR-0002",
+        "id": "6b1697b4101e223cef0bf55d",
+        "code": "USR-0004",
         "email": "ana.lopez@example.com",
         "name": "Ana López",
         "phone": "+5215512345678",
-        "photo_url": "http://127.0.0.1:8000/storage/users/9fQ2kV7rTzL1mXc4bN8sH0aWdE6yUoPi3jKg5RtA.jpg",
+        "photo_url": "http://127.0.0.1:8000/storage/users/FC5P7yp0JfkbToIK9X3oLXv18me5ha63HU66eHYW.png",
         "profiles": [
-            { "id": "6751f0c2a1b2c3d4e5f60030", "code": "PRF-0002", "name": "Almacén" }
+            { "id": "6b1697a7101e223cef0bf559", "code": "PRF-0004", "name": "Almacén" }
         ],
-        "created_at": "06/12/2026 10:15"
+        "created_at": "07/12/2026 11:25"
     }
 }
 ```
@@ -1071,10 +1061,10 @@ Catálogo de secciones para el formulario de perfiles, ordenado por nombre. Requ
 ```json
 {
     "data": [
-        { "key": "bitacora", "name": "Bitácora", "id": "6751f0c2a1b2c3d4e5f60043" },
-        { "key": "perfiles", "name": "Perfiles", "id": "6751f0c2a1b2c3d4e5f60042" },
-        { "key": "productos", "name": "Productos", "id": "6751f0c2a1b2c3d4e5f60040" },
-        { "key": "usuarios", "name": "Usuarios", "id": "6751f0c2a1b2c3d4e5f60041" }
+        { "key": "bitacora", "name": "Bitácora", "id": "6b16970279e5dd6e670f9d55" },
+        { "key": "perfiles", "name": "Perfiles", "id": "6b16970279e5dd6e670f9d54" },
+        { "key": "productos", "name": "Productos", "id": "6b16970279e5dd6e670f9d52" },
+        { "key": "usuarios", "name": "Usuarios", "id": "6b16970279e5dd6e670f9d53" }
     ]
 }
 ```
@@ -1102,16 +1092,53 @@ Ejemplo: `GET /audit-logs?model=Product&model_id=6751f0c2a1b2c3d4e5f60020`
 {
     "data": [
         {
-            "id": "6751f0c2a1b2c3d4e5f60050",
+            "id": "6b16979e101e223cef0bf557",
             "model": "Product",
-            "model_id": "6751f0c2a1b2c3d4e5f60020",
+            "model_id": "6b169798101e223cef0bf555",
             "model_code": "PRD-0007",
             "action": "updated",
             "changed_fields": ["price"],
-            "before": { "code": "PRD-0007", "name": "Lápiz de grafito 2B", "brand": "Faber-Castell", "price": 25.5 },
-            "after": { "code": "PRD-0007", "name": "Lápiz de grafito 2B", "brand": "Faber-Castell", "price": 29.9 },
-            "user": "Administrador",
-            "created_at": "05/12/2026 19:20"
+            "before": {
+                "name": "Lápiz de grafito 2B",
+                "brand": "Faber-Castell",
+                "price": 25.5,
+                "code": "PRD-0007",
+                "created_at": "2026-12-07T11:25:12.849000Z",
+                "id": "6b169798101e223cef0bf555"
+            },
+            "after": {
+                "name": "Lápiz de grafito 2B",
+                "brand": "Faber-Castell",
+                "price": 59.9,
+                "code": "PRD-0007",
+                "created_at": "2026-12-07T11:25:12.849000Z",
+                "id": {
+                    "$oid": "6b169798101e223cef0bf555"
+                }
+            },
+            "user": "Administrador General",
+            "created_at": "07/12/2026 11:25"
+        },
+        {
+            "id": "6b169798101e223cef0bf556",
+            "model": "Product",
+            "model_id": "6b169798101e223cef0bf555",
+            "model_code": "PRD-0007",
+            "action": "created",
+            "changed_fields": [],
+            "before": null,
+            "after": {
+                "name": "Lápiz de grafito 2B",
+                "brand": "Faber-Castell",
+                "price": 25.5,
+                "code": "PRD-0007",
+                "created_at": "2026-12-07T11:25:12.849000Z",
+                "id": {
+                    "$oid": "6b169798101e223cef0bf555"
+                }
+            },
+            "user": "Administrador General",
+            "created_at": "07/12/2026 11:25"
         }
     ],
     "links": {
@@ -1124,10 +1151,15 @@ Ejemplo: `GET /audit-logs?model=Product&model_id=6751f0c2a1b2c3d4e5f60020`
         "current_page": 1,
         "from": 1,
         "last_page": 1,
+        "links": [
+            { "url": null, "label": "&laquo; Anterior", "active": false },
+            { "url": "http://127.0.0.1:8000/api/audit-logs?page=1", "label": "1", "active": true },
+            { "url": null, "label": "Siguiente &raquo;", "active": false }
+        ],
         "path": "http://127.0.0.1:8000/api/audit-logs",
         "per_page": 50,
-        "to": 1,
-        "total": 1
+        "to": 2,
+        "total": 2
     }
 }
 ```
