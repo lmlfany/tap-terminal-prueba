@@ -30,6 +30,13 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/profiles/profiles-list/profiles-list.component').then((m) => m.ProfilesListComponent),
       },
+      {
+        path: 'usuarios',
+        canActivate: [sectionGuard],
+        data: { section: 'usuarios' },
+        loadComponent: () =>
+          import('./features/users/users-list/users-list.component').then((m) => m.UsersListComponent),
+      },
     ],
   },
   { path: '**', redirectTo: '' },

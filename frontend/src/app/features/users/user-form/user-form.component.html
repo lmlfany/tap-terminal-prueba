@@ -1,0 +1,66 @@
+<h2 mat-dialog-title>{{ userId ? 'Editar usuario' : 'Nuevo usuario' }}</h2>
+
+<form [formGroup]="form" (ngSubmit)="submit()">
+  <mat-dialog-content class="dialog-form">
+    @if (code()) {
+      <p><span class="chip">{{ code() }}</span></p>
+    }
+
+    <div class="photo-field">
+      @if (preview()) {
+        <img [src]="preview()" alt="Vista previa de la foto de perfil" />
+      } @else {
+        <div class="photo-empty" aria-hidden="true">Foto</div>
+      }
+      <label class="btn btn-soft">
+        {{ preview() ? 'Cambiar foto' : 'Subir foto' }}
+        <input type="file" accept="image/jpeg,image/png,image/webp" (change)="onPhoto($event)" hidden />
+      </label>
+    </div>
+    @if (form.controls.photo.touched && form.controls.photo.hasError('required')) {
+      <p class="field-error">La foto de perfil es obligatoria.</p>
+    }
+    @if (form.controls.photo.hasError('server')) {
+      <p class="field-error">{{ form.controls.photo.getError('server') }}</p>
+    }
+
+    <mat-form-field appearance="outline">
+      <mat-label>Nombre</mat-label>
+      <input matInput formControlName="name" />
+      @if (form.controls.name.hasError('required')) { <mat-error>El nombre es obligatorio.</mat-error> }
+      @if (form.controls.name.hasError('server')) { <mat-error>{{ form.controls.name.getError('server') }}</mat-error> }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Usuario (correo)</mat-label>
+      <input matInput type="email" formControlName="email" />
+      @if (form.controls.email.hasError('required')) { <mat-error>El correo es obligatorio.</mat-error> }
+      @if (form.controls.email.hasError('email')) { <mat-error>Ingresa un correo válido.</mat-error> }
+      @if (form.controls.email.hasError('server')) { <mat-error>{{ form.controls.email.getError('server') }}</mat-error> }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Teléfono (opcional)</mat-label>
+      <input matInput formControlName="phone" placeholder="+523312345678" />
+      <mat-hint>Incluye código de país, ej. +52</mat-hint>
+      @if (form.controls.phone.hasError('pattern')) { <mat-error>Debe iniciar con + y el código de país.</mat-error> }
+      @if (form.controls.phone.hasError('server')) { <mat-error>{{ form.controls.phone.getError('server') }}</mat-error> }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Perfiles</mat-label>
+      <mat-select formControlName="profile_ids" multiple>
+        @for (p of profiles(); track p.id) {
+          <mat-option [value]="p.id">{{ p.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button class="btn btn-neutral" type="button" mat-dialog-close>Cancelar</button>
+    <button class="btn btn-primary" type="submit" [disabled]="saving()">
+      {{ saving() ? 'Guardando…' : 'Guardar' }}
+    </button>
+  </mat-dialog-actions>
+</form>

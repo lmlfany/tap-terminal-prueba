@@ -1,0 +1,50 @@
+<section class="card">
+  <div class="card-header">
+    <div>
+      <small>Administración</small>
+      <h2>Usuarios</h2>
+    </div>
+    <div class="actions">
+      <button class="btn btn-soft" type="button" (click)="download('pdf')">PDF</button>
+      <button class="btn btn-soft" type="button" (click)="download('excel')">Excel</button>
+      <button class="btn btn-primary" type="button" (click)="openForm()">+ Nuevo usuario</button>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <p class="loading">Cargando usuarios…</p>
+  } @else if (users().length === 0) {
+    <p class="empty">Aún no hay usuarios.</p>
+  } @else {
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Código</th>
+            <th>Usuario</th>
+            <th>Nombre</th>
+            <th>Fecha de creación</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (u of users(); track u.id) {
+            <tr>
+              <td><span class="chip">{{ u.code }}</span></td>
+              <td>{{ u.email }}</td>
+              <td>{{ u.name }}</td>
+              <td>{{ u.created_at }}</td>
+              <td>
+                <div class="row-actions">
+                  <button class="btn btn-sm btn-neutral" type="button" (click)="openDetail(u)">Detalle</button>
+                  <button class="btn btn-sm btn-primary" type="button" (click)="openForm(u)">Editar</button>
+                  <button class="btn btn-sm btn-danger" type="button" (click)="remove(u)">Eliminar</button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

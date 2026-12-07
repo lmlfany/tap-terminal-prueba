@@ -1,0 +1,90 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, OnDestroy, inject, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { applyServerErrors } from '../../../shared/utils/form-errors';
+import { Profile } from '../../profiles/profile.model';
+import { ProfilesService } from '../../profiles/profiles.service';
+import { UsersService } from '../users.service';
+
+@Component({
+  selector: 'app-user-form',
+  imports: [ReactiveFormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  templateUrl: './user-form.component.html',
+})
+export class UserFormComponent implements OnDestroy {
+  private readonly fb = inject(FormBuilder);
+  private readonly service = inject(UsersService);
+  private readonly profilesService = inject(ProfilesService);
+  private readonly dialogRef = inject(MatDialogRef<UserFormComponent>);
+  readonly userId = inject<string | null>(MAT_DIALOG_DATA);
+
+  readonly saving = signal(false);
+  readonly profiles = signal<Profile[]>([]);
+  readonly preview = signal<string | null>(null);
+  readonly code = signal<string | null>(null);
+  private objectUrl: string | null = null;
+
+  readonly form = this.fb.nonNullable.group({
+    name: ['', [Validators.required, Validators.maxLength(150)]],
+    email: ['', [Validators.required, Validators.email]],
+    phone: ['', Validators.pattern(/^\+[1-9]\d{7,14}$/)],
+    profile_ids: [[] as string[]],
+    photo: [null as File | null, this.userId ? [] : [Validators.required]],
+  });
+
+  constructor() {
+    this.profilesService.list().subscribe((data) => this.profiles.set(data));
+
+    if (this.userId) {
+      this.service.get(this.userId).subscribe((user) => {
+        this.code.set(user.code);
+        this.preview.set(user.photo_url);
+        this.form.patchValue({
+          name: user.name,
+          email: user.email,
+          phone: user.phone ?? '',
+          profile_ids: user.profiles?.map((p) => p.id) ?? [],
+        });
+      });
+    }
+  }
+
+  onPhoto(event: Event): void {
+    const file = (event.target as HTMLInputElement).files?.[0] ?? null;
+    this.form.controls.photo.setValue(file);
+    this.form.controls.photo.markAsTouched();
+
+    if (this.objectUrl) URL.revokeObjectURL(this.objectUrl);
+    this.objectUrl = file ? URL.createObjectURL(file) : null;
+    if (this.objectUrl) this.preview.set(this.objectUrl);
+  }
+
+  submit(): void {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+
+    this.saving.set(true);
+    const payload = this.form.getRawValue();
+    const request = this.userId
+      ? this.service.update(this.userId, payload)
+      : this.service.create(payload);
+
+    request.subscribe({
+      next: () => this.dialogRef.close(true),
+      error: (err: HttpErrorResponse) => {
+        applyServerErrors(this.form, err);
+        this.saving.set(false);
+      },
+    });
+  }
+
+  ngOnDestroy(): void {
+    if (this.objectUrl) URL.revokeObjectURL(this.objectUrl);
+  }
+}
