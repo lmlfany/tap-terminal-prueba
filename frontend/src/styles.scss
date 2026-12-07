@@ -92,6 +92,25 @@ body {
 .btn-soft { background: var(--tap-yellow-soft); color: var(--tap-yellow-text); }
 .btn-neutral { background: var(--neutral-bg); color: var(--text); }
 .btn-danger { background: var(--danger-bg); color: var(--danger-text); }
+// Botón con spinner mientras procesa
+.btn.is-loading {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  opacity: 1;
+
+  &::before {
+    content: '';
+    width: 12px;
+    height: 12px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: btn-spin 0.7s linear infinite;
+  }
+}
+@keyframes btn-spin { to { transform: rotate(360deg); } }
+
 .btn-sm { padding: 5px 9px; border-radius: 5px; font-size: 11.5px; }
 
 // Página de listado: tarjetas de resumen + tarjeta principal
@@ -313,6 +332,9 @@ fieldset.field {
   &:has(input:checked) { border-color: var(--tap-yellow-strong); background: var(--tap-yellow-soft); }
   &.readonly { cursor: default; border-color: transparent; background: #F5F4EE; }
 }
+
+// Líneas de skeleton apiladas
+.skeleton-lines { flex: 1; display: flex; flex-direction: column; gap: 8px; }
 
 // Datos en modo lectura
 .detail-fields {

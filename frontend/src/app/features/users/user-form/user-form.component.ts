@@ -3,7 +3,9 @@ import { Component, OnDestroy, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatSelectModule } from '@angular/material/select';
+import { finalize } from 'rxjs';
 import { ModalComponent } from '../../../shared/components/modal/modal.component';
+import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
 import { applyServerErrors } from '../../../shared/utils/form-errors';
 import { Profile } from '../../profiles/profile.model';
 import { ProfilesService } from '../../profiles/profiles.service';
@@ -11,7 +13,7 @@ import { UsersService } from '../users.service';
 
 @Component({
   selector: 'app-user-form',
-  imports: [ReactiveFormsModule, MatDialogModule, MatSelectModule, ModalComponent],
+  imports: [ReactiveFormsModule, MatDialogModule, MatSelectModule, ModalComponent, SkeletonComponent],
   templateUrl: './user-form.component.html',
 })
 export class UserFormComponent implements OnDestroy {
@@ -27,6 +29,8 @@ export class UserFormComponent implements OnDestroy {
   readonly code = signal<string | null>(null);
   readonly createdAt = signal<string | null>(null);
   readonly fileName = signal<string | null>(null);
+  readonly loadingUser = signal(!!this.userId);
+  readonly placeholders = [0, 1, 2, 3, 4];
   private objectUrl: string | null = null;
 
   readonly form = this.fb.nonNullable.group({
@@ -41,7 +45,7 @@ export class UserFormComponent implements OnDestroy {
     this.profilesService.list().subscribe((data) => this.profiles.set(data));
 
     if (this.userId) {
-      this.service.get(this.userId).subscribe((user) => {
+      this.service.get(this.userId).pipe(finalize(() => this.loadingUser.set(false))).subscribe((user) => {
         this.code.set(user.code);
         this.createdAt.set(user.created_at);
         this.preview.set(user.photo_url);

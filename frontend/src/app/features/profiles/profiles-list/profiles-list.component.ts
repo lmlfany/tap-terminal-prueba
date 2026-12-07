@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
-import { firstValueFrom } from 'rxjs';
+import { finalize, firstValueFrom } from 'rxjs';
 import { AlertService } from '../../../shared/services/alert.service';
 import { saveBlob } from '../../../shared/utils/download';
 import { matchesSearch } from '../../../shared/utils/search';
@@ -10,10 +10,11 @@ import { ProfileFormComponent } from '../profile-form/profile-form.component';
 import { Profile } from '../profile.model';
 import { ProfilesService } from '../profiles.service';
 import { StatCardComponent } from '../../../shared/components/stat-card/stat-card.component';
+import { TableSkeletonComponent } from '../../../shared/components/table-skeleton/table-skeleton.component';
 
 @Component({
   selector: 'app-profiles-list',
-  imports: [StatCardComponent],
+  imports: [StatCardComponent, TableSkeletonComponent],
   templateUrl: './profiles-list.component.html',
   host: { class: 'page' },
 })
@@ -24,6 +25,7 @@ export class ProfilesListComponent {
 
   readonly profiles = signal<Profile[]>([]);
   readonly loading = signal(true);
+  readonly downloading = signal<'pdf' | 'excel' | null>(null);
   readonly search = signal('');
 
   /** Filtra en el navegador por nombre o código. */
@@ -100,8 +102,10 @@ export class ProfilesListComponent {
   }
 
   download(format: 'pdf' | 'excel'): void {
-    this.service.export(format).subscribe((res) =>
-      saveBlob(res, format === 'pdf' ? 'perfiles.pdf' : 'perfiles.xlsx'),
-    );
+    this.downloading.set(format);
+    this.service
+      .export(format)
+      .pipe(finalize(() => this.downloading.set(null)))
+      .subscribe((res) => saveBlob(res, format === 'pdf' ? 'perfiles.pdf' : 'perfiles.xlsx'));
   }
 }

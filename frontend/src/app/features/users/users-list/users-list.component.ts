@@ -8,13 +8,14 @@ import { UserDetailComponent } from '../user-detail/user-detail.component';
 import { UserFormComponent } from '../user-form/user-form.component';
 import { UserItem } from '../user.model';
 import { UsersService } from '../users.service';
-import { firstValueFrom } from 'rxjs';
+import { finalize, firstValueFrom } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { StatCardComponent } from '../../../shared/components/stat-card/stat-card.component';
+import { TableSkeletonComponent } from '../../../shared/components/table-skeleton/table-skeleton.component';
 
 @Component({
   selector: 'app-users-list',
-  imports: [StatCardComponent],
+  imports: [StatCardComponent, TableSkeletonComponent],
   templateUrl: './users-list.component.html',
   host: { class: 'page' },
 })
@@ -26,6 +27,7 @@ export class UsersListComponent {
 
   readonly users = signal<UserItem[]>([]);
   readonly loading = signal(true);
+  readonly downloading = signal<'pdf' | 'excel' | null>(null);
   readonly search = signal('');
 
   /** Filtra en el navegador por nombre, correo, código o perfil. */
@@ -105,8 +107,10 @@ export class UsersListComponent {
 
 
   download(format: 'pdf' | 'excel'): void {
-    this.service.export(format).subscribe((res) =>
-      saveBlob(res, format === 'pdf' ? 'usuarios.pdf' : 'usuarios.xlsx'),
-    );
+    this.downloading.set(format);
+    this.service
+      .export(format)
+      .pipe(finalize(() => this.downloading.set(null)))
+      .subscribe((res) => saveBlob(res, format === 'pdf' ? 'usuarios.pdf' : 'usuarios.xlsx'));
   }
 }

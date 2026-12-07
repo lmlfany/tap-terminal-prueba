@@ -68,7 +68,7 @@
 
     <ng-container modal-actions>
       <button class="btn btn-neutral" type="button" mat-dialog-close>Cancelar</button>
-      <button class="btn btn-primary" type="submit" [disabled]="saving()">
+      <button class="btn btn-primary" type="submit" [disabled]="saving()" [class.is-loading]="saving()">
         {{ saving() ? 'Guardando…' : product ? 'Guardar cambios' : 'Crear producto' }}
       </button>
     </ng-container>

@@ -36,6 +36,17 @@
       <p class="hint">Selecciona al menos una sección.</p>
 
       <div class="option-list">
+        @if (loadingSections()) {
+          @for (i of placeholders; track i) {
+            <div class="option-card readonly">
+              <app-skeleton width="18px" height="18px" radius="4px" />
+              <span class="skeleton-lines">
+                <app-skeleton width="30%" height="14px" />
+                <app-skeleton width="65%" height="11px" />
+              </span>
+            </div>
+          }
+        }
         @for (s of availableSections(); track s.key) {
           <label class="option-card">
             <input type="checkbox" [checked]="isChecked(s.key)" (change)="toggle(s.key, $any($event.target).checked)" />
@@ -61,7 +72,7 @@
 
     <ng-container modal-actions>
       <button class="btn btn-neutral" type="button" mat-dialog-close>Cancelar</button>
-      <button class="btn btn-primary" type="submit" [disabled]="saving()">
+      <button class="btn btn-primary" type="submit" [disabled]="saving()" [class.is-loading]="saving()">
         {{ saving() ? 'Guardando…' : profile ? 'Guardar cambios' : 'Crear perfil' }}
       </button>
     </ng-container>

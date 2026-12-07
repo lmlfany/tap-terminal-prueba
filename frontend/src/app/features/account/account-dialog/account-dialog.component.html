@@ -67,7 +67,7 @@
     </div>
 
     <div class="form-section-actions">
-      <button class="btn btn-primary" type="submit" [disabled]="savingData()">
+      <button class="btn btn-primary" type="submit" [disabled]="savingData()" [class.is-loading]="savingData()">
         {{ savingData() ? 'Guardando…' : 'Guardar datos' }}
       </button>
     </div>
@@ -117,7 +117,7 @@
     <p class="modal-text">Al cambiarla se cerrarán tus sesiones en otros dispositivos.</p>
 
     <div class="form-section-actions">
-      <button class="btn btn-primary" type="submit" [disabled]="savingPassword()">
+      <button class="btn btn-primary" type="submit" [disabled]="savingPassword()" [class.is-loading]="savingPassword()">
         {{ savingPassword() ? 'Actualizando…' : 'Cambiar contraseña' }}
       </button>
     </div>

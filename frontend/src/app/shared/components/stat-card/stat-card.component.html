@@ -1,6 +1,10 @@
 <div>
   <span class="label">{{ label() }}</span>
-  <strong class="value">{{ value() }}</strong>
+  @if (loading()) {
+    <app-skeleton class="value" width="56px" height="32px" radius="8px" />
+  } @else {
+    <strong class="value">{{ value() }}</strong>
+  }
 </div>
 
 @if (hint()) {

@@ -1,7 +1,7 @@
 import { CurrencyPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
-import { firstValueFrom } from 'rxjs';
+import { finalize, firstValueFrom } from 'rxjs';
 import { AlertService } from '../../../shared/services/alert.service';
 import { saveBlob } from '../../../shared/utils/download';
 import { matchesSearch } from '../../../shared/utils/search';
@@ -10,10 +10,11 @@ import { ProductFormComponent } from '../product-form/product-form.component';
 import { Product } from '../product.model';
 import { ProductsService } from '../products.service';
 import { StatCardComponent } from '../../../shared/components/stat-card/stat-card.component';
+import { TableSkeletonComponent } from '../../../shared/components/table-skeleton/table-skeleton.component';
 
 @Component({
   selector: 'app-products-list',
-  imports: [CurrencyPipe, StatCardComponent],
+  imports: [CurrencyPipe, StatCardComponent, TableSkeletonComponent],
   templateUrl: './products-list.component.html',
   host: { class: 'page' },
   providers: [CurrencyPipe],
@@ -26,6 +27,7 @@ export class ProductsListComponent {
 
   readonly products = signal<Product[]>([]);
   readonly loading = signal(true);
+  readonly downloading = signal<'pdf' | 'excel' | null>(null);
   readonly search = signal('');
 
   /** Filtra en el navegador por nombre, código o marca. */
@@ -89,8 +91,10 @@ export class ProductsListComponent {
   }
 
   download(format: 'pdf' | 'excel'): void {
-    this.service.export(format).subscribe((res) =>
-      saveBlob(res, format === 'pdf' ? 'productos.pdf' : 'productos.xlsx'),
-    );
+    this.downloading.set(format);
+    this.service
+      .export(format)
+      .pipe(finalize(() => this.downloading.set(null)))
+      .subscribe((res) => saveBlob(res, format === 'pdf' ? 'productos.pdf' : 'productos.xlsx'));
   }
 }

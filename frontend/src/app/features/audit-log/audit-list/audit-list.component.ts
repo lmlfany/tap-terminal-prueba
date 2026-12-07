@@ -5,10 +5,11 @@ import { AuditChangesComponent } from '../audit-changes/audit-changes.component'
 import { AuditLog, auditActionLabel, auditModelLabel } from '../audit.model';
 import { AuditService } from '../audit.service';
 import { StatCardComponent } from '../../../shared/components/stat-card/stat-card.component';
+import { TableSkeletonComponent } from '../../../shared/components/table-skeleton/table-skeleton.component';
 
 @Component({
   selector: 'app-audit-list',
-  imports: [FormsModule, StatCardComponent],
+  imports: [FormsModule, StatCardComponent, TableSkeletonComponent],
   templateUrl: './audit-list.component.html',
   host: { class: 'page' },
 })

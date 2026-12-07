@@ -1,13 +1,14 @@
 import { Component, inject, signal } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { ModalComponent } from '../../../shared/components/modal/modal.component';
+import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
 import { UserItem } from '../user.model';
 import { UsersService } from '../users.service';
 
 /** Modal de solo lectura: datos de contacto, foto y perfiles del usuario. */
 @Component({
   selector: 'app-user-detail',
-  imports: [MatDialogModule, ModalComponent],
+  imports: [MatDialogModule, ModalComponent, SkeletonComponent],
   template: `
     <app-modal
       size="lg"
@@ -42,7 +43,19 @@ import { UsersService } from '../users.service';
           }
         </div>
       } @else {
-        <p class="loading">Cargando…</p>
+        <div class="modal-box modal-hero">
+          <app-skeleton width="72px" height="72px" radius="10px" />
+          <span class="skeleton-lines">
+            <app-skeleton width="70px" height="11px" />
+            <app-skeleton width="55%" height="20px" />
+          </span>
+        </div>
+        <div class="skeleton-lines">
+          @for (i of placeholders; track i) {
+            <app-skeleton width="90px" height="11px" />
+            <app-skeleton width="50%" height="15px" />
+          }
+        </div>
       }
 
       <ng-container modal-actions>
@@ -54,6 +67,7 @@ import { UsersService } from '../users.service';
 export class UserDetailComponent {
   private readonly service = inject(UsersService);
   readonly user = signal<UserItem | null>(null);
+  readonly placeholders = [0, 1, 2, 3];
 
   constructor() {
     this.service.get(inject<string>(MAT_DIALOG_DATA)).subscribe((u) => this.user.set(u));

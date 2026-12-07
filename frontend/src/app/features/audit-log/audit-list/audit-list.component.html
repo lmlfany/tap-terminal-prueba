@@ -1,5 +1,5 @@
 <div class="stats">
-  <app-stat-card label="Movimientos registrados" [value]="total()" [hint]="model ? 'Módulo filtrado' : 'Todos los módulos'" highlight />
+  <app-stat-card label="Movimientos registrados" [value]="total()" [hint]="model ? 'Módulo filtrado' : 'Todos los módulos'" highlight [loading]="loading()" />
 </div>
 
 <section class="card">
@@ -20,7 +20,7 @@
   </div>
 
   @if (loading()) {
-    <p class="loading">Cargando bitácora…</p>
+    <app-table-skeleton [columns]="7" />
   } @else if (logs().length === 0) {
     <p class="empty">Sin movimientos registrados.</p>
   } @else {

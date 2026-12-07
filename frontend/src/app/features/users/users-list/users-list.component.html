@@ -1,5 +1,5 @@
 <div class="stats">
-  <app-stat-card label="Usuarios registrados" [value]="users().length" hint="Equipo de trabajo" highlight />
+  <app-stat-card label="Usuarios registrados" [value]="users().length" hint="Equipo de trabajo" highlight [loading]="loading()" />
 </div>
 
 <section class="card">
@@ -9,8 +9,8 @@
       <p>Personas con acceso a TAP Terminal.</p>
     </div>
     <div class="actions">
-      <button class="btn btn-neutral" type="button" (click)="download('pdf')">PDF</button>
-      <button class="btn btn-neutral" type="button" (click)="download('excel')">Excel</button>
+      <button class="btn btn-neutral" type="button" [disabled]="downloading()" [class.is-loading]="downloading() === 'pdf'" (click)="download('pdf')">PDF</button>
+      <button class="btn btn-neutral" type="button" [disabled]="downloading()" [class.is-loading]="downloading() === 'excel'" (click)="download('excel')">Excel</button>
       <button class="btn btn-primary" type="button" (click)="openForm()">+ Nuevo usuario</button>
     </div>
   </div>
@@ -25,7 +25,7 @@
   />
 
   @if (loading()) {
-    <p class="loading">Cargando usuarios…</p>
+    <app-table-skeleton [columns]="6" />
   } @else if (users().length === 0) {
     <p class="empty">Aún no hay usuarios.</p>
   } @else if (filtered().length === 0) {

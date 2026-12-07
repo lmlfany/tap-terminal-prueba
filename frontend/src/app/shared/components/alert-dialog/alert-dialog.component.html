@@ -22,7 +22,7 @@
           {{ options.textButton2 }}
         </button>
       }
-      <button class="btn btn-danger-solid" type="button" [disabled]="busy()" (click)="confirm()">
+      <button class="btn btn-danger-solid" type="button" [disabled]="busy()" [class.is-loading]="busy()" (click)="confirm()">
         {{ busy() ? 'Procesando…' : options.textButton }}
       </button>
     </ng-container>
