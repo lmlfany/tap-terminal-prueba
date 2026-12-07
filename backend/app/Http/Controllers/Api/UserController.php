@@ -1,0 +1,68 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\User\StoreUserRequest;
+use App\Http\Requests\User\UpdateUserRequest;
+use App\Http\Resources\UserResource;
+use App\Models\User;
+use App\Services\UserService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+
+/** CRUD de usuarios. */
+class UserController extends Controller
+{
+    public function __construct(private readonly UserService $users) {}
+
+    /** Lista los usuarios, del más reciente al más antiguo. */
+    public function index(): AnonymousResourceCollection
+    {
+        return UserResource::collection(User::orderByDesc('created_at')->get());
+    }
+
+    /** Crea un usuario y le envía su contraseña por correo. */
+    public function store(StoreUserRequest $request): JsonResponse
+    {
+        $user = $this->users->create(
+            $request->safe()->except('photo'),
+            $request->file('photo'),
+        );
+
+        return (new UserResource($user))->response()->setStatusCode(201);
+    }
+
+    /** Detalle del usuario con sus perfiles relacionados. */
+    public function show(User $user): UserResource
+    {
+        return new UserResource($user);
+    }
+
+    /** Actualiza el usuario (con foto: POST + _method=PUT). */
+    public function update(UpdateUserRequest $request, User $user): UserResource
+    {
+        $user = $this->users->update(
+            $user,
+            $request->safe()->except('photo'),
+            $request->file('photo'),
+        );
+
+        return new UserResource($user);
+    }
+
+    /** Elimina un usuario; nadie puede eliminarse a sí mismo. */
+    public function destroy(Request $request, User $user): JsonResponse
+    {
+        if ($request->user()->is($user)) {
+            return response()->json([
+                'message' => 'No puedes eliminar tu propio usuario.',
+            ], 403);
+        }
+
+        $this->users->delete($user);
+
+        return response()->json(['message' => 'Usuario eliminado.']);
+    }
+}

@@ -3,8 +3,11 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\ForgotPasswordRequest;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Http\Resources\UserResource;
 use App\Models\User;
+use App\Services\UserService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -22,7 +25,7 @@ class AuthController extends Controller
 
         return response()->json([
             'token' => $user->createToken('api')->plainTextToken,
-            'user' => $user,
+            'user' => new UserResource($user),
             'sections' => $user->sectionKeys(),
         ]);
     }
@@ -31,7 +34,7 @@ class AuthController extends Controller
     public function me(Request $request): JsonResponse
     {
         return response()->json([
-            'user' => $request->user(),
+            'user' => new UserResource($request->user()),
             'sections' => $request->user()->sectionKeys(),
         ]);
     }
@@ -42,5 +45,15 @@ class AuthController extends Controller
         $request->user()->currentAccessToken()->delete();
 
         return response()->json(['message' => 'Sesión cerrada.']);
+    }
+
+    /** Recuperación de contraseña; responde igual exista o no el correo. */
+    public function forgotPassword(ForgotPasswordRequest $request, UserService $users): JsonResponse
+    {
+        $users->recoverPassword($request->validated('email'));
+
+        return response()->json([
+            'message' => 'Si el correo está registrado, recibirás tus credenciales en unos minutos.',
+        ]);
     }
 }

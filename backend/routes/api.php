@@ -1,14 +1,15 @@
 <?php
 
-use Illuminate\Http\Request;
-use App\Http\Controllers\Api\AuthController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\AuditLogController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\SectionController;
+use App\Http\Controllers\Api\UserController;
 
 Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
+Route::post('/auth/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:3,1');
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/auth/me', [AuthController::class, 'me']);
@@ -18,9 +19,12 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::apiResource('products', ProductController::class);
     });
 
+    Route::middleware('section:usuarios')->group(function () {
+        Route::apiResource('users', UserController::class);
+    });
+
     Route::middleware('section:perfiles')->group(function () {
         Route::apiResource('profiles', ProfileController::class);
         Route::get('/sections', [SectionController::class, 'index']);
     });
 });
-

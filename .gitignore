@@ -9,3 +9,5 @@ CLAUDE.md
 atlas-credentials.env
 *.env
 !.env.example
+# Notas personales de estudio
+docs/notas/

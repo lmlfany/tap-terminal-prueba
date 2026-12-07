@@ -2,7 +2,7 @@
 
 Sistema de administración de **productos, usuarios y perfiles** con control de acceso por secciones, bitácora de cambios y exportación a PDF/Excel.
 
-> Estado actual: backend con **autenticación, permisos por sección, productos, perfiles y bitácora**. Faltan usuarios, exportaciones, recuperación de contraseña y el frontend (ver [Checklist](#checklist-del-pdf)).
+> Estado actual: backend con **autenticación, recuperación de contraseña, permisos por sección, productos, perfiles, usuarios y bitácora**. Faltan exportaciones y el frontend (ver [Checklist](#checklist-del-pdf)).
 
 ## Documentación
 
@@ -57,6 +57,8 @@ README.md
   "name": "Administrador",
   "email": "admin@tapterminal.test",
   "password": "$2y$12$...",
+  "phone": "+5215512345678",
+  "photo": "users/9fQ2kV7rTzL1mXc4bN8sH0aWdE6yUoPi3jKg5RtA.jpg",
   "profile_ids": ["6751f0c2a1b2c3d4e5f60001"],
   "created_at": ISODate("2026-12-05T18:30:00Z"),
   "updated_at": ISODate("2026-12-05T18:30:00Z")
@@ -114,6 +116,8 @@ README.md
 { "_id": "users", "seq": 1 }
 ```
 
+> En `users.photo` se guarda solo la **ruta relativa** dentro del disco `public` (`users/xxxx.jpg`), no la URL completa. La URL (`photo_url`) la arma el `UserResource` con `APP_URL`, así no hay que migrar datos si cambia el dominio.
+
 ### ¿Por qué arreglos embebidos y no tablas intermedias?
 
 - Las relaciones usuario → perfiles y perfil → secciones son **pocas y acotadas** (un usuario tiene unos cuantos perfiles; un perfil, unas cuantas secciones). Embeberlas no hace crecer el documento sin límite.
@@ -148,6 +152,7 @@ Cada alta, cambio o baja de **productos, perfiles y usuarios** queda registrada 
 3. Si lo único que cambió fue `updated_at`, no se registra nada.
 4. Se guarda quién hizo el cambio: `user_id` y `user_name`, del usuario del token. Desde el seeder o la consola queda en `null`.
 5. **La contraseña y el `remember_token` nunca se guardan.** Si la contraseña cambia, `after.password` queda como `"[actualizada]"`, sin el hash.
+6. Si cambia la foto de un usuario, la bitácora guarda la ruta anterior y la nueva (`photo`). El archivo anterior sí se borra del disco.
 
 | `action` | `before` | `after` |
 |---|---|---|
@@ -164,7 +169,7 @@ Se consulta con `GET /api/audit-logs`, con filtros por `model` y `model_id` y pa
 ### Autenticación
 - [x] Login / Logout *(backend)*
 - [ ] Login / Logout *(frontend)*
-- [ ] Recuperación de contraseña (correo con contraseña temporal)
+- [x] Recuperación de contraseña: valida que el usuario exista y envía credenciales al correo registrado *(backend)*
 
 ### Productos
 - [x] Listado (Código, Nombre, Precio, Fecha `DD/MM/YYYY HH:MM`) *(backend)*
@@ -174,10 +179,12 @@ Se consulta con `GET /api/audit-logs`, con filtros por `model` y `model_id` y pa
 - [ ] Pantallas *(frontend)*
 
 ### Usuarios
-- [ ] Listado (Código, Usuario, Nombre, Fecha)
-- [ ] Acciones: Editar, Eliminar, Detalle
+- [x] Listado (Código, Usuario, Nombre, Fecha `DD/MM/YYYY HH:MM`) *(backend)*
+- [x] Acciones: Editar, Eliminar, Detalle (Usuario, Nombre, Teléfono, Foto, Perfiles relacionados) *(backend)*
 - [ ] Descarga PDF y Excel
-- [ ] Alta: foto, correo único, teléfono con código de país
+- [x] Alta: código autogenerado, foto requerida, correo único, teléfono con código de país *(backend)*
+- [x] Contraseña aleatoria enviada por correo al crear el usuario (Mailtrap) *(backend)*
+- [ ] Pantallas *(frontend)*
 
 ### Perfiles
 - [x] Listado (Código, Nombre, Fecha) *(backend)*
@@ -189,7 +196,7 @@ Se consulta con `GET /api/audit-logs`, con filtros por `model` y `model_id` y pa
 - [x] Accesos por sección: middleware en backend
 - [ ] Accesos por sección: guards y menú en frontend
 - [x] Contraseñas hasheadas (cast `hashed` → bcrypt)
-- [x] Validación con FormRequest *(login, productos, perfiles)*
+- [x] Validación con FormRequest *(login, productos, perfiles, usuarios)*
 - [x] Bitácora (trait `Auditable` → `audit_logs`) *(backend)*
 
 ---
@@ -219,3 +226,24 @@ Se consulta con `GET /api/audit-logs`, con filtros por `model` y `model_id` y pa
 | Sección `bitacora` con su propio permiso | La bitácora muestra datos de todos los módulos; se controla quién puede verla. |
 | `GET /sections` protegida con `section:perfiles` | Solo se usa al crear o editar perfiles. |
 | **`APP_DEBUG=false`** por defecto en `.env.example` | Con `true`, los errores exponen la clase de la excepción, rutas del servidor y el `trace`. Solo se activa en local para depurar. |
+| **Contraseña generada por la API** al crear un usuario (`Str::password(12)`), guardada con bcrypt y enviada por correo (`UserCredentialsMail`) | El PDF no pide la contraseña en el alta. Así el administrador nunca la conoce y **nunca viaja en la respuesta de la API**. El mismo Mailable se reutiliza en la recuperación de contraseña. |
+| Si falla el envío del correo, el usuario **sí se crea** (se registra el error con `report()`) | El alta ya se guardó; responder 500 haría pensar que no se creó. El usuario puede pedir otra contraseña con "recuperar contraseña". |
+| **Foto obligatoria al crear y opcional al editar**; `jpg`, `jpeg`, `png` o `webp`, máx. 2 MB, en el disco `public` (`storage/app/public/users`) | Al reemplazarla o eliminar al usuario se borra el archivo anterior para no dejar archivos huérfanos. El nombre del archivo es aleatorio (no se usa el nombre original). Requiere `php artisan storage:link`. |
+| **Teléfono en formato E.164** (`^\+[1-9]\d{7,14}$`) | Es el estándar internacional: `+`, código de país y número. Antes de validar se quitan espacios y guiones para aceptar `+52 55 1234-5678`. |
+| **Correo único** con `Rule::unique('mongodb.users', 'email')->ignore($id, '_id')`, además del índice único | La regla da un 422 legible; el índice garantiza la unicidad aunque dos altas lleguen al mismo tiempo. El correo se guarda en minúsculas. |
+| `profile_ids` opcional; cada id debe **existir** en `profiles` | Sin llaves foráneas en MongoDB, la integridad se valida en el FormRequest. En el detalle se devuelve `profiles: [{id, code, name}]` listo para mostrarse. |
+| Editar con archivo usando **`POST` + `_method=PUT`** | PHP solo procesa `multipart/form-data` en POST; en un PUT el body llega vacío. Laravel lee `_method` y enruta a `update`. Sin archivo, el `PUT` con JSON funciona normal. |
+| **Un usuario no puede eliminarse a sí mismo** (403) | Evita quedarse sin sesión a mitad de la operación o borrar al único administrador por error. |
+| Al eliminar un usuario se **revocan sus tokens** | No quedan tokens huérfanos en `personal_access_tokens`. |
+| Rutas `apiResource('users')` en el grupo `auth:sanctum` + `section:usuarios` | Mismo patrón que productos y perfiles. |
+| **`StoreUserRequest` y `UpdateUserRequest`** separados (el de edición hereda del de alta) | Solo cambia la regla de la foto (requerida vs. opcional); la herencia evita duplicar el resto de las reglas. |
+| Lógica de usuarios en **`UserService`** | El controlador queda delgado; la foto, la contraseña y el correo se prueban y reutilizan desde un solo lugar (se inyecta por constructor). |
+| `profiles` **solo en el detalle**, no en el listado | `profiles()` hace una consulta por usuario; en el listado serían N consultas extra para datos que la tabla no muestra. |
+| Correos con **Mailtrap Email Sandbox** (SMTP) en lugar de `MAIL_MAILER=log` | Con `log` el correo completo, contraseña incluida, quedaba en texto plano en `storage/logs/laravel.log`: la única forma de conocerla era leer logs, que es mala práctica. El sandbox de Mailtrap recibe el correo real por SMTP y lo atrapa en una bandeja de pruebas, sin entregarlo a buzones reales. |
+| **Recuperación de contraseña con contraseña temporal** (`POST /auth/forgot-password`) | El PDF pide "validar que el usuario existe" y "enviar credenciales al correo registrado". Se genera una contraseña nueva (`Str::password(12)`), se envía con `UserCredentialsMail` y se guarda con bcrypt. |
+| La recuperación responde **siempre el mismo mensaje** (200), exista o no el correo | El backend sí valida que el usuario exista y solo envía el correo en ese caso, pero la respuesta no lo revela. Evita la enumeración de usuarios, igual que el login. |
+| En la recuperación, **primero se envía el correo y después se guarda** la contraseña | Si el envío falla, la contraseña actual sigue funcionando y el usuario no queda bloqueado; el error se registra con `report()`. |
+| Al recuperar la contraseña se **revocan todos los tokens** del usuario | Cierra las sesiones abiertas con la contraseña anterior. |
+| **`throttle:3,1`** en la recuperación | La ruta es pública y cambia la contraseña de quien tenga ese correo; limitarla evita que se abuse de ella para enviar correos o bloquear usuarios. |
+| `login` y `me` devuelven el usuario con **`UserResource`** | Mismo formato que `GET /users/{id}` (`photo_url`, `profiles`, fechas `d/m/Y H:i`); nunca expone `password` ni rutas internas del disco. |
+| **Pendiente (si da tiempo):** recuperación con código o enlace de un solo uso | Lo ideal es enviar un código o enlace temporal y que el usuario elija su nueva contraseña (o forzar el cambio de la temporal al iniciar sesión). Se dejó la contraseña temporal porque es lo que pide el PDF ("enviar credenciales al correo"). |

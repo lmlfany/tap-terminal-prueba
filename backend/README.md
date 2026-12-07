@@ -39,6 +39,27 @@ API REST del examen TAP Terminal. Para la descripción general del proyecto, el 
 
 > En Atlas, agrega tu IP en **Network Access**; si no, la conexión falla con `No suitable servers found`.
 
+### Certificados SSL de PHP en Windows (correo SMTP)
+
+Si al enviar correos aparece `Unable to connect with STARTTLS ... certificate verify failed`, PHP no tiene un paquete de certificados raíz válido (pasa en Windows y con antivirus que inspeccionan TLS, como Norton o Avast).
+
+1. Descarga el paquete de certificados de curl:
+   ```powershell
+   Invoke-WebRequest https://curl.se/ca/cacert.pem -OutFile C:\php82\extras\ssl\cacert.pem
+   ```
+2. En `php.ini`, apunta OpenSSL a ese archivo:
+   ```ini
+   openssl.cafile="C:\php82\extras\ssl\cacert.pem"
+   curl.cainfo="C:\php82\extras\ssl\cacert.pem"
+   ```
+3. Si tu antivirus inspecciona conexiones cifradas, exporta su certificado raíz (`certmgr.msc` → *Entidades de certificación raíz de confianza*) en Base-64 y agrégalo al final de `cacert.pem`.
+4. Verifica que PHP lo esté usando:
+   ```powershell
+   php -r "echo ini_get('openssl.cafile');"
+   ```
+
+> No desactives la verificación (`verify_peer=false`) ni quites `MAIL_ENCRYPTION`: el correo lleva contraseñas.
+
 ---
 
 ## Instalación
@@ -50,6 +71,7 @@ Copy-Item .env.example .env
 php artisan key:generate
 # Edita .env con tu cadena de conexión (DB_URI)
 php artisan migrate --seed
+php artisan storage:link   # una sola vez: expone storage/app/public en /storage (fotos de usuarios)
 php artisan serve
 ```
 
@@ -63,6 +85,7 @@ Archivo `.env` (se parte de `.env.example`; **nunca se sube al repo**).
 
 | Variable | Ejemplo | Descripción |
 |---|---|---|
+| `APP_URL` | `http://127.0.0.1:8000` | Base de las URLs públicas. **Debe incluir el puerto** de `php artisan serve`; si no, `photo_url` apunta a una dirección incorrecta. |
 | `APP_DEBUG` | `false` | En `true` los errores incluyen `exception`, rutas y `trace`. Solo para desarrollo local. |
 | `DB_CONNECTION` | `mongodb` | Conexión por defecto |
 | `DB_URI` | `mongodb+srv://<usuario>:<password>@<cluster>.mongodb.net/` | Cadena de conexión de Atlas |
@@ -70,6 +93,14 @@ Archivo `.env` (se parte de `.env.example`; **nunca se sube al repo**).
 | `SESSION_DRIVER` | `file` | No hay base SQL para sesiones |
 | `CACHE_STORE` | `file` | Caché en archivos (incluye el *rate limit* del login) |
 | `QUEUE_CONNECTION` | `sync` | Sin colas por ahora |
+| `MAIL_MAILER` | `smtp` | Envío de correos (credenciales de usuarios nuevos y recuperación de contraseña) |
+| `MAIL_HOST` | `sandbox.smtp.mailtrap.io` | SMTP del **Email Sandbox** de Mailtrap: atrapa los correos en una bandeja de pruebas |
+| `MAIL_PORT` | `2525` | Puerto SMTP de Mailtrap |
+| `MAIL_USERNAME` / `MAIL_PASSWORD` | `<usuario-mailtrap>` | En Mailtrap: **Email Testing → Inbox → Integration → SMTP**. Nunca se suben al repo. |
+| `MAIL_ENCRYPTION` | `tls` | Cifrado de la conexión SMTP |
+| `MAIL_FROM_ADDRESS` | `"no-reply@tapterminal.test"` | Remitente de los correos |
+
+> No uses `MAIL_MAILER=log`: escribe el correo completo, con la contraseña en texto plano, en `storage/logs/laravel.log`.
 
 ---
 
@@ -113,18 +144,23 @@ php artisan migrate:fresh --seed   # borra todo y vuelve a crear
 app/
   Http/
     Controllers/Api/
-      AuthController.php                 -> login, me, logout
+      AuthController.php                 -> login, me, logout, recuperación de contraseña
       ProductController.php              -> CRUD de productos
       ProfileController.php              -> CRUD de perfiles
       SectionController.php              -> catálogo de secciones
+      UserController.php                 -> CRUD de usuarios (delega en UserService)
       AuditLogController.php             -> consulta de la bitácora
     Middleware/EnsureSectionAccess.php   -> middleware section:<clave>
     Requests/
       Auth/LoginRequest.php
+      Auth/ForgotPasswordRequest.php     -> recuperación de contraseña
       Product/ProductRequest.php
       Profile/ProfileRequest.php
+      User/StoreUserRequest.php          -> alta (foto requerida)
+      User/UpdateUserRequest.php         -> edición (hereda del alta; foto opcional)
     Resources/                           -> formato de salida (fechas d/m/Y H:i)
-      ProductResource.php · ProfileResource.php · AuditLogResource.php
+      ProductResource.php · ProfileResource.php · UserResource.php · AuditLogResource.php
+  Mail/UserCredentialsMail.php           -> correo con usuario y contraseña (alta y recuperación)
   Models/
     Concerns/
       HasAutoCode.php                    -> asigna el código (PRD-0001...) en "creating"
@@ -134,12 +170,16 @@ app/
     AuditLog.php                         -> registro de la bitácora
     PersonalAccessToken.php              -> tokens de Sanctum guardados en MongoDB
   Providers/AppServiceProvider.php       -> registra el modelo de tokens en Sanctum
-  Services/CodeGenerator.php             -> contador atómico (colección counters)
+  Services/
+    CodeGenerator.php                    -> contador atómico (colección counters)
+    UserService.php                      -> foto, contraseña aleatoria, correo y recuperación de contraseña
 bootstrap/app.php                        -> alias de middleware, 401 sin redirección, errores JSON
 database/
   migrations/..._create_mongodb_indexes.php
   seeders/DatabaseSeeder.php
+resources/views/emails/user-credentials.blade.php  -> plantilla del correo
 routes/api.php
+storage/app/public/users/                -> fotos de perfil (no se suben al repo)
 ```
 
 ---
@@ -148,6 +188,7 @@ routes/api.php
 
 - **Base URL:** `http://127.0.0.1:8000/api`
 - **Headers:** `Accept: application/json` y, en peticiones con body, `Content-Type: application/json`.
+- **Archivos:** las peticiones con archivo (alta y edición de usuarios con foto) van en `multipart/form-data`. Para **editar con archivo** se usa `POST` con el campo `_method=PUT`: PHP no procesa `multipart/form-data` en `PUT`.
 - **Autenticación:** `Authorization: Bearer <token>` (token de Sanctum que devuelve el login).
 - **Permisos:** las rutas de cada módulo usan `auth:sanctum` y después `section:<clave>`.
   ```php
@@ -176,6 +217,7 @@ routes/api.php
 | POST | [`/auth/login`](#post-authlogin) | Inicia sesión y devuelve el token | Pública · máx. 5 intentos/min |
 | GET | [`/auth/me`](#get-authme) | Usuario autenticado y sus secciones | `auth:sanctum` |
 | POST | [`/auth/logout`](#post-authlogout) | Revoca el token actual | `auth:sanctum` |
+| POST | [`/auth/forgot-password`](#post-authforgot-password) | Envía una contraseña temporal al correo registrado | Pública · máx. 3 intentos/min |
 | GET | [`/products`](#get-products) | Lista los productos | `section:productos` |
 | POST | [`/products`](#post-products) | Crea un producto | `section:productos` |
 | GET | [`/products/{id}`](#get-productsid) | Detalle de un producto | `section:productos` |
@@ -186,18 +228,25 @@ routes/api.php
 | GET | [`/profiles/{id}`](#get-profilesid) | Detalle del perfil (modal) | `section:perfiles` |
 | PUT | [`/profiles/{id}`](#put-profilesid) | Actualiza un perfil | `section:perfiles` |
 | DELETE | [`/profiles/{id}`](#delete-profilesid) | Elimina un perfil sin usuarios | `section:perfiles` |
+| GET | [`/users`](#get-users) | Lista los usuarios | `section:usuarios` |
+| POST | [`/users`](#post-users) | Crea un usuario (form-data con foto) | `section:usuarios` |
+| GET | [`/users/{id}`](#get-usersid) | Detalle con perfiles relacionados | `section:usuarios` |
+| PUT | [`/users/{id}`](#put-usersid) | Actualiza un usuario (con foto: `POST` + `_method=PUT`) | `section:usuarios` |
+| DELETE | [`/users/{id}`](#delete-usersid) | Elimina un usuario (no a sí mismo) | `section:usuarios` |
 | GET | [`/sections`](#get-sections) | Catálogo de secciones | `section:perfiles` |
 | GET | [`/audit-logs`](#get-audit-logs) | Bitácora de cambios (paginada) | `section:bitacora` |
 
 Todas las rutas con `section:` requieren además el token (`auth:sanctum`): sin token → 401; con token pero sin la sección → 403.
 
-> Las respuestas 401, 403, 404, 422 y 429 son las reales de la API. Las 200 y 201 son representativas (los `id`, el token y las fechas cambian en cada instalación).
+> Las respuestas 401, 403, 404, 422 y 429 de auth, productos y perfiles son las reales de la API; las de **usuarios** aún son representativas (se generaron a partir del código). Las 200 y 201 son representativas (los `id`, el token y las fechas cambian en cada instalación).
 
 ### Auth
 
 #### `POST /auth/login`
 
 Inicia sesión con correo y contraseña. Devuelve un token Bearer, el usuario y las claves de las secciones a las que tiene acceso (para armar el menú en el frontend).
+
+`user` usa el mismo `UserResource` que `GET /users/{id}`: incluye `photo_url`, `profiles` y fechas en `d/m/Y H:i`, sin `password` ni `profile_ids`.
 
 - **Autenticación:** pública
 - **Límite:** 5 intentos por minuto por IP (`throttle:5,1`)
@@ -216,18 +265,21 @@ Inicia sesión con correo y contraseña. Devuelve un token Bearer, el usuario y 
 }
 ```
 
-**200 OK** (respuesta real; el token se ocultó)
+**200 OK** (el token se ocultó)
 ```json
 {
     "token": "6b14c723c712c2f35d0d44d2|<token-de-ejemplo>",
     "user": {
+        "id": "6b14c0be11d3716f00051377",
+        "code": "USR-0001",
         "email": "admin@tapterminal.test",
         "name": "Administrador",
-        "profile_ids": ["6b14c0bd11d3716f00051376"],
-        "code": "USR-0001",
-        "updated_at": "2026-12-06T01:56:14.102000Z",
-        "created_at": "2026-12-06T01:56:14.102000Z",
-        "id": "6b14c0be11d3716f00051377"
+        "phone": null,
+        "photo_url": null,
+        "profiles": [
+            { "id": "6b14c0bd11d3716f00051376", "code": "PRF-0001", "name": "Administrador" }
+        ],
+        "created_at": "06/12/2026 01:56"
     },
     "sections": ["productos", "usuarios", "perfiles", "bitacora"]
 }
@@ -294,13 +346,16 @@ Devuelve el usuario autenticado y sus secciones. El frontend lo usa para reconst
 ```json
 {
     "user": {
+        "id": "6b14c0be11d3716f00051377",
+        "code": "USR-0001",
         "email": "admin@tapterminal.test",
         "name": "Administrador",
-        "profile_ids": ["6b14c0bd11d3716f00051376"],
-        "code": "USR-0001",
-        "updated_at": "2026-12-06T01:56:14.102000Z",
-        "created_at": "2026-12-06T01:56:14.102000Z",
-        "id": "6b14c0be11d3716f00051377"
+        "phone": null,
+        "photo_url": null,
+        "profiles": [
+            { "id": "6b14c0bd11d3716f00051376", "code": "PRF-0001", "name": "Administrador" }
+        ],
+        "created_at": "06/12/2026 01:56"
     },
     "sections": ["productos", "usuarios", "perfiles", "bitacora"]
 }
@@ -336,6 +391,55 @@ Revoca **solo el token actual**: lo elimina de `personal_access_tokens`. Los tok
     "message": "Unauthenticated."
 }
 ```
+
+---
+
+#### `POST /auth/forgot-password`
+
+Recuperación de contraseña. Si el correo está registrado, genera una **contraseña temporal**, la envía a ese correo con `UserCredentialsMail` (asunto *"Recuperación de contraseña - TAP Terminal"*) y después la guarda con bcrypt. También **revoca todos los tokens** del usuario.
+
+- **Autenticación:** pública
+- **Límite:** 3 peticiones por minuto por IP (`throttle:3,1`)
+- **Validaciones** (`ForgotPasswordRequest`): `email` requerido, formato de correo, máx. 150. Se busca en minúsculas.
+
+**Request**
+```json
+{
+    "email": "admin@tapterminal.test"
+}
+```
+
+**200 OK**: misma respuesta **exista o no** el correo, para no revelar qué correos están registrados.
+```json
+{
+    "message": "Si el correo está registrado, recibirás tus credenciales en unos minutos."
+}
+```
+
+**422**: falta el correo o no tiene formato válido.
+```json
+{
+    "message": "The email field must be a valid email address.",
+    "errors": {
+        "email": ["The email field must be a valid email address."]
+    }
+}
+```
+
+**429**: más de 3 peticiones en un minuto.
+```json
+{
+    "message": "Too Many Attempts."
+}
+```
+
+**Flujo interno** (`UserService::recoverPassword`):
+
+1. Busca el usuario por correo. Si no existe, termina sin hacer nada.
+2. Genera la contraseña temporal con `Str::password(12)`.
+3. **Envía el correo primero.** Si falla, registra el error y no cambia nada: la contraseña anterior sigue funcionando.
+4. Guarda la nueva contraseña (cast `hashed` → bcrypt). La bitácora registra el cambio como `"password": "[actualizada]"`.
+5. Revoca todos los tokens: las sesiones abiertas se cierran.
 
 ---
 
@@ -616,6 +720,159 @@ Elimina el perfil **solo si ningún usuario lo tiene asignado**.
 
 ---
 
+### Usuarios
+
+Requieren token y la sección **`usuarios`**.
+
+**Validaciones** (`StoreUserRequest` en el alta, `UpdateUserRequest` en la edición):
+
+| Campo | Alta | Edición |
+|---|---|---|
+| `name` | requerido, texto, máx. 150 | igual |
+| `email` | requerido, correo, máx. 150, **único** | igual, ignorando al propio usuario |
+| `phone` | opcional, E.164: `^\+[1-9]\d{7,14}$` | igual |
+| `photo` | **requerida**, `jpg`/`jpeg`/`png`/`webp`, máx. 2 MB | **opcional**; si llega, reemplaza la anterior |
+| `profile_ids` | opcional, arreglo | opcional; si no se envía, se conservan los actuales |
+| `profile_ids.*` | id existente en `profiles`, sin repetir | igual |
+
+Antes de validar, el correo se pasa a minúsculas y al teléfono se le quitan espacios y guiones (`+52 55 1234-5678` → `+525512345678`).
+
+**Contraseña:** no se envía. La API genera una aleatoria (`Str::password(12)`), la guarda con bcrypt (cast `hashed`) y la manda por correo con `UserCredentialsMail`. El correo llega a la bandeja de Mailtrap. **Nunca viene en la respuesta.**
+
+**Foto:** se guarda en `storage/app/public/users/` con nombre aleatorio. La respuesta trae `photo_url` (`APP_URL/storage/users/...`). Requiere `php artisan storage:link`.
+
+#### `GET /users`
+
+Lista los usuarios, del más reciente al más antiguo. Para no hacer una consulta por usuario, el listado **no** incluye `profiles`.
+
+**200 OK**
+```json
+{
+    "data": [
+        {
+            "id": "6751f0c2a1b2c3d4e5f60060",
+            "code": "USR-0002",
+            "email": "ana.lopez@example.com",
+            "name": "Ana López",
+            "phone": "+5215512345678",
+            "photo_url": "http://127.0.0.1:8000/storage/users/9fQ2kV7rTzL1mXc4bN8sH0aWdE6yUoPi3jKg5RtA.jpg",
+            "created_at": "06/12/2026 10:15"
+        }
+    ]
+}
+```
+
+#### `POST /users`
+
+Crea un usuario. Body en **`multipart/form-data`** (lleva archivo). `code` y `created_at` se generan solos. Registra un `created` en la bitácora (sin la contraseña).
+
+| Campo (form-data) | Ejemplo |
+|---|---|
+| `name` | `Ana López` |
+| `email` | `ana.lopez@example.com` |
+| `phone` | `+5215512345678` |
+| `photo` | *(archivo)* |
+| `profile_ids[]` | `6751f0c2a1b2c3d4e5f60030` (repetir la llave por cada perfil) |
+
+**201 Created**
+```json
+{
+    "data": {
+        "id": "6751f0c2a1b2c3d4e5f60060",
+        "code": "USR-0002",
+        "email": "ana.lopez@example.com",
+        "name": "Ana López",
+        "phone": "+5215512345678",
+        "photo_url": "http://127.0.0.1:8000/storage/users/9fQ2kV7rTzL1mXc4bN8sH0aWdE6yUoPi3jKg5RtA.jpg",
+        "profiles": [
+            { "id": "6751f0c2a1b2c3d4e5f60030", "code": "PRF-0002", "name": "Almacén" }
+        ],
+        "created_at": "06/12/2026 10:15"
+    }
+}
+```
+
+**422**: correo repetido.
+```json
+{
+    "message": "Este correo ya está registrado.",
+    "errors": {
+        "email": ["Este correo ya está registrado."]
+    }
+}
+```
+
+**422**: teléfono sin código de país (`5512345678`).
+```json
+{
+    "message": "El teléfono debe incluir el código de país, por ejemplo +5215512345678.",
+    "errors": {
+        "phone": ["El teléfono debe incluir el código de país, por ejemplo +5215512345678."]
+    }
+}
+```
+
+**422**: sin foto.
+```json
+{
+    "message": "La foto de perfil es obligatoria.",
+    "errors": {
+        "photo": ["La foto de perfil es obligatoria."]
+    }
+}
+```
+
+Otros mensajes: foto de otro tipo → `La foto debe ser una imagen JPG, JPEG, PNG o WEBP.`; más de 2 MB → `La foto no debe pesar más de 2 MB.`; perfil inexistente → `El perfil seleccionado no existe.` (en `profile_ids.N`).
+
+#### `GET /users/{id}`
+
+Detalle: usuario (correo), nombre, teléfono, foto y **perfiles relacionados** (`profiles: [{id, code, name}]`). **200** con `{"data": {...}}`, igual que en el alta.
+
+**404 Not Found**
+```json
+{
+    "message": "No query results for model [App\\Models\\User] 6751f0c2a1b2c3d4e5f60099"
+}
+```
+
+#### `PUT /users/{id}`
+
+Actualiza el usuario. Registra un `updated` en la bitácora. **200** con `{"data": {...}}`; **404** si no existe; **422** con los mismos errores del alta (excepto foto faltante).
+
+- **Con foto nueva:** `POST /users/{id}` en `form-data` con el campo **`_method=PUT`**. PHP solo procesa `multipart/form-data` en POST; Laravel lee `_method` y lo enruta a `update`. La foto anterior se borra del disco después de guardar el cambio.
+- **Sin foto:** `PUT /users/{id}` con JSON normal. Así también se pueden quitar todos los perfiles (`"profile_ids": []`) o el teléfono (`"phone": null`).
+
+```json
+{
+    "name": "Ana López Ruiz",
+    "email": "ana.lopez@example.com",
+    "phone": "+5215598765432",
+    "profile_ids": ["6751f0c2a1b2c3d4e5f60030"]
+}
+```
+
+#### `DELETE /users/{id}`
+
+Elimina el usuario, **revoca todos sus tokens** y borra su foto. Registra un `deleted` en la bitácora.
+
+**200 OK**
+```json
+{
+    "message": "Usuario eliminado."
+}
+```
+
+**403 Forbidden**: el usuario intenta eliminarse a sí mismo.
+```json
+{
+    "message": "No puedes eliminar tu propio usuario."
+}
+```
+
+**404** si no existe.
+
+---
+
 ### Secciones
 
 #### `GET /sections`
@@ -715,6 +972,11 @@ Archivos en [`../docs/postman/`](../docs/postman/):
 | `token` | *(se llena al hacer login)* |
 | `product_id` | *(se llena al crear un producto)* |
 | `profile_id` | *(se llena al crear un perfil)* |
+| `user_id` | *(se llena al crear un usuario)* |
+
+> **Auth → Recuperar contraseña** es pública (sin token). El correo llega a tu bandeja del **Email Sandbox** de Mailtrap.
+
+> **Crear usuario** y **Actualizar usuario (con foto)** usan `form-data`: en el campo `photo` selecciona una imagen de tu equipo (Postman no guarda el archivo en la colección). No agregues `Content-Type` a mano.
 
 ---
 
@@ -723,6 +985,7 @@ Archivos en [`../docs/postman/`](../docs/postman/):
 ```powershell
 php artisan serve                 # levantar la API
 php artisan route:list --path=api # ver las rutas de la API
+php artisan storage:link          # enlace public/storage -> storage/app/public (fotos)
 ./vendor/bin/pint                 # formato PSR-12
 php artisan tinker                # consola interactiva
 ```
