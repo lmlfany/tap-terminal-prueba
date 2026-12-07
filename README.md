@@ -14,6 +14,7 @@ Sistema de administración de **productos, usuarios y perfiles** con control de 
 | [Postman](docs/postman/) | Colección v2.1 y environment local ([cómo importarla](backend/README.md#colección-de-postman)) |
 | [Documentación de la API (en línea)](https://dev-436536.docs.buildwithfern.com/tap-terminal-examen/auth) | Documentación publicada a partir de la colección de Postman |
 | [Diseño en Figma](https://www.figma.com/design/hdJa72C7pdixJM8S4WJen9/PruebaTap?node-id=0-1&t=U4MgL8i8eXiDAMoe-1) | Diseño de pantallas y modales del frontend |
+| [Demo en línea](https://tap-terminal-prueba.vercel.app/login) | Frontend publicado en Vercel (API en Railway) |
 
 **Inicio rápido:**
 
@@ -130,12 +131,6 @@ README.md
 
 > En `users.photo` se guarda solo la **ruta relativa** dentro del disco `public` (`users/xxxx.jpg`), no la URL completa. La URL (`photo_url`) la arma el `UserResource` con `APP_URL`, así no hay que migrar datos si cambia el dominio.
 
-### ¿Por qué arreglos embebidos y no tablas intermedias?
-
-- Las relaciones usuario → perfiles y perfil → secciones son **pocas y acotadas** (un usuario tiene unos cuantos perfiles; un perfil, unas cuantas secciones). Embeberlas no hace crecer el documento sin límite.
-- El caso de uso principal es **leer**: "¿a qué secciones puede entrar este usuario?". Con arreglos embebidos se resuelve en **dos consultas** (usuario → perfiles), sin *joins* ni colecciones pivote.
-- En `profiles.sections` se guarda la **clave legible** de la sección (`"productos"`) en vez del `_id`. Así el middleware compara directamente contra el parámetro de la ruta (`section:productos`).
-- Se guardan como **arreglos nativos de BSON** (sin el cast `array` de Eloquent, que los convertiría en texto JSON). Así se pueden consultar con `whereIn` o `$in`.
 
 ### Códigos autogenerados
 
