@@ -247,3 +247,45 @@ Se consulta con `GET /api/audit-logs`, con filtros por `model` y `model_id` y pa
 | **`throttle:3,1`** en la recuperación | La ruta es pública y cambia la contraseña de quien tenga ese correo; limitarla evita que se abuse de ella para enviar correos o bloquear usuarios. |
 | `login` y `me` devuelven el usuario con **`UserResource`** | Mismo formato que `GET /users/{id}` (`photo_url`, `profiles`, fechas `d/m/Y H:i`); nunca expone `password` ni rutas internas del disco. |
 | **Pendiente (si da tiempo):** recuperación con código o enlace de un solo uso | Lo ideal es enviar un código o enlace temporal y que el usuario elija su nueva contraseña (o forzar el cambio de la temporal al iniciar sesión). Se dejó la contraseña temporal porque es lo que pide el PDF ("enviar credenciales al correo"). |
+| **Pendiente (al final):** entrega de correos a buzones reales | El sandbox de Mailtrap no entrega al destinatario; quien revise en local ve los correos en su propia bandeja de Mailtrap (con sus credenciales en `.env`). Para entregar a correos reales se necesita un SMTP de envío (Mailtrap Email Sending con dominio verificado u otro proveedor). |
+
+---
+
+## Control de versiones (Git)
+
+Los commits siguen **[Conventional Commits](https://www.conventionalcommits.org/es/v1.0.0/)**: un prefijo indica el tipo de cambio y la descripción va en español, en minúsculas y en presente.
+
+```
+<tipo>: <descripción corta>
+
+<cuerpo opcional: qué cambió y por qué, en viñetas>
+```
+
+| Tipo | Cuándo se usa | Ejemplo en este repo |
+|---|---|---|
+| `feat` | Funcionalidad nueva | `feat: CRUD de productos con código autogenerado` |
+| `fix` | Corrección de un error | `fix: corregido modelo Section, Auth User de MongoDB y cast array en Profile` |
+| `docs` | Solo documentación (README, Postman, PHPDoc) | `docs: endpoint forgot-password en Postman y README` |
+| `refactor` | Cambia el código sin cambiar el comportamiento | `refactor: login y me devuelven el usuario con UserResource` |
+| `chore` | Configuración, dependencias, tareas de mantenimiento | `chore: proyecto Laravel para TAP con conexión a MongoDB Atlas` |
+| `style` | Formato sin cambios de lógica (por ejemplo, `pint`) | `style: formato PSR-12 con pint` |
+| `test` | Pruebas nuevas o corregidas | `test: pruebas feature de autenticación` |
+| `ci` | Integración continua (GitHub Actions) | `ci: workflow de pruebas del backend` |
+
+**Reglas del repo**
+
+- Un commit por paso o módulo terminado y probado.
+- Nunca se suben `.env`, credenciales ni fotos subidas (`storage/app/public/users`): están en `.gitignore`; `.env.example` lleva solo valores de ejemplo.
+- Antes de cada commit del backend: `./vendor/bin/pint --test` (PSR-12).
+
+**Comandos (PowerShell)**
+
+```powershell
+git status                      # revisar qué se va a subir
+git add -A                      # o archivos específicos para separar commits
+git commit -m "feat: descripción" -m "- detalle 1
+- detalle 2"
+git push origin master
+```
+
+Para separar cambios en varios commits, agrega solo los archivos de cada grupo (`git add <archivos>`) y haz commit antes de agregar el siguiente.
