@@ -1,84 +1,54 @@
-.login {
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  box-sizing: border-box;
-}
-
-.card {
-  width: 100%;
-  max-width: 400px;
-  background: var(--surface);
-  border-radius: var(--radius-card);
-  padding: 32px;
-  box-sizing: border-box;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-weight: 700;
-}
-
-.logo {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: var(--tap-yellow);
-  color: var(--tap-ink);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-h1 {
-  font-size: 24px;
-  margin: 24px 0 16px;
-}
-
-form {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.error {
-  color: var(--danger-text);
-  background: var(--danger-bg);
-  padding: 10px 12px;
-  border-radius: 8px;
-  font-size: 14px;
-  margin: 0 0 8px;
-}
-
-.btn-primary {
-  padding: 12px;
-  border: none;
-  border-radius: var(--radius-pill);
-  background: var(--tap-yellow);
-  color: var(--tap-ink);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-
-  &:disabled { opacity: 0.6; cursor: default; }
-}
-
-.link {
-  margin-top: 12px;
-  text-align: center;
-  font-size: 14px;
+// Compartido con forgot-password: contenido de la tarjeta de <app-auth-layout>
+.eyebrow {
+  margin: 0 0 10px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
   color: var(--tap-yellow-text);
 }
 
-.success {
-  color: #14532D;
-  background: #DCFCE7;
-  padding: 10px 12px;
-  border-radius: 8px;
-  font-size: 14px;
+h1 {
+  margin: 0 0 8px;
+  font-size: 26px;
+  font-weight: 600;
 }
+
+.subtitle {
+  margin: 0 0 28px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+// Botón principal a lo ancho (también el enlace "Volver a iniciar sesión")
+.submit {
+  display: flex;
+  box-sizing: border-box;
+  width: 100%;
+  justify-content: center;
+  text-decoration: none;
+  padding: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.link {
+  display: block;
+  margin-top: 16px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--tap-yellow-text);
+}
+
+.alert-error,
+.alert-success {
+  margin: 0 0 18px;
+  padding: 10px 12px;
+  border-radius: var(--radius-btn);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.alert-error { background: var(--danger-bg); color: var(--danger-text); }
+.alert-success { background: #DCFCE7; color: #14532D; }

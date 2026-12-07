@@ -1,0 +1,96 @@
+.auth {
+  display: flex;
+  gap: 16px;
+  min-height: 100vh;
+  padding: 16px;
+  box-sizing: border-box;
+}
+
+// Panel amarillo, como la barra lateral
+.brand-panel {
+  flex: 0 1 460px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 40px;
+  padding: 32px;
+  border-radius: var(--radius-card);
+  background: var(--tap-yellow);
+  color: var(--tap-ink);
+  box-sizing: border-box;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.logo {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: var(--tap-ink);
+  color: var(--tap-yellow);
+  font-size: 20px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pitch h2 {
+  margin: 0 0 28px;
+  font-size: 28px;
+  line-height: 1.25;
+  font-weight: 600;
+}
+
+.modules {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li { display: flex; align-items: flex-start; gap: 12px; }
+
+  mat-icon {
+    flex-shrink: 0;
+    padding: 8px;
+    border-radius: 8px;
+    background: rgba(26, 26, 20, 0.08);
+  }
+
+  strong { display: block; font-size: 14px; font-weight: 600; }
+  span { font-size: 13px; opacity: 0.75; }
+}
+
+.footnote { font-size: 12px; opacity: 0.7; }
+
+.content {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.card {
+  width: 100%;
+  max-width: 420px;
+  padding: 40px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-sizing: border-box;
+}
+
+// En pantallas angostas solo queda el formulario
+@media (max-width: 900px) {
+  .brand-panel { display: none; }
+  .content { padding: 0; }
+  .card { padding: 28px 24px; }
+}

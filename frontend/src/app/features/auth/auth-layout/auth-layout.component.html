@@ -1,0 +1,32 @@
+<div class="auth">
+  <aside class="brand-panel">
+    <div class="brand">
+      <div class="logo">T</div>
+      <span>TAP Terminal</span>
+    </div>
+
+    <div class="pitch">
+      <h2>Administra tu catálogo, usuarios y accesos en un solo lugar.</h2>
+
+      <ul class="modules">
+        @for (m of modules; track m.label) {
+          <li>
+            <mat-icon fontSet="material-icons-outlined" aria-hidden="true">{{ m.icon }}</mat-icon>
+            <div>
+              <strong>{{ m.label }}</strong>
+              <span>{{ m.text }}</span>
+            </div>
+          </li>
+        }
+      </ul>
+    </div>
+
+    <small class="footnote">TAP Terminal · Panel de administración</small>
+  </aside>
+
+  <main class="content">
+    <section class="card">
+      <ng-content />
+    </section>
+  </main>
+</div>
