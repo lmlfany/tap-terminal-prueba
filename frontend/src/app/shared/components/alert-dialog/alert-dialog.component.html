@@ -1,0 +1,28 @@
+<div class="alert" [class]="'theme-' + options.theme">
+  <span class="alert-icon">
+    <mat-icon aria-hidden="true">{{ options.icon }}</mat-icon>
+  </span>
+
+  <h2 mat-dialog-title>{{ options.title }}</h2>
+
+  @if (options.text) {
+    <mat-dialog-content>{{ options.text }}</mat-dialog-content>
+  }
+
+  <mat-dialog-actions align="center">
+    @if (options.textButton2) {
+      <button class="btn btn-neutral" type="button" mat-dialog-close [disabled]="busy()">
+        {{ options.textButton2 }}
+      </button>
+    }
+    <button
+      class="btn alert-confirm"
+      [class]="'theme-' + (options.buttonTheme ?? options.theme)"
+      type="button"
+      [disabled]="busy()"
+      (click)="confirm()"
+    >
+      {{ busy() ? 'Procesando…' : options.textButton }}
+    </button>
+  </mat-dialog-actions>
+</div>

@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
+import { sectionGuard } from './core/guards/section.guard';
 
 export const routes: Routes = [
   {
@@ -15,7 +16,14 @@ export const routes: Routes = [
         path: '',
         loadComponent: () => import('./features/home/home.component').then((m) => m.HomeComponent),
       },
-      // aquí irán productos, usuarios, perfiles y bitácora con sectionGuard
+      {
+        path: 'productos',
+        canActivate: [sectionGuard],
+        data: { section: 'productos' },
+        loadComponent: () =>
+          import('./features/products/products-list/products-list.component').then((m) => m.ProductsListComponent),
+      },
+      // aquí irán usuarios, perfiles y bitácora con sectionGuard
     ],
   },
   { path: '**', redirectTo: '' },
