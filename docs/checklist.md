@@ -43,6 +43,7 @@ Requisitos del examen y su estado. *(backend)* y *(frontend)* indican en qué pa
 - [x] Pantalla de bitácora: filtro por módulo, paginación y comparación anterior/actual en modal *(frontend)*
 
 ### Extras
+- [x] Pruebas unitarias con PHPUnit: permisos (secciones y perfiles) y reglas de precio y teléfono, sin base de datos
 - [x] Pruebas Feature con PHPUnit sobre una base `tap_test` ([cómo correrlas](../backend/README.md#pruebas-y-ci))
 - [x] CI con GitHub Actions: Pint, pruebas del backend y build del frontend
 - [ ] Swagger o Postman

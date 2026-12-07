@@ -1092,9 +1092,9 @@ Ejemplo: `GET /audit-logs?model=Product&model_id=6751f0c2a1b2c3d4e5f60020`
 {
     "data": [
         {
-            "id": "6b16979e101e223cef0bf557",
+            "id": "6b169a45e19286f5870cb506",
             "model": "Product",
-            "model_id": "6b169798101e223cef0bf555",
+            "model_id": "6b169a44e19286f5870cb504",
             "model_code": "PRD-0007",
             "action": "updated",
             "changed_fields": ["price"],
@@ -1102,27 +1102,21 @@ Ejemplo: `GET /audit-logs?model=Product&model_id=6751f0c2a1b2c3d4e5f60020`
                 "name": "Lápiz de grafito 2B",
                 "brand": "Faber-Castell",
                 "price": 25.5,
-                "code": "PRD-0007",
-                "created_at": "2026-12-07T11:25:12.849000Z",
-                "id": "6b169798101e223cef0bf555"
+                "code": "PRD-0007"
             },
             "after": {
                 "name": "Lápiz de grafito 2B",
                 "brand": "Faber-Castell",
                 "price": 59.9,
-                "code": "PRD-0007",
-                "created_at": "2026-12-07T11:25:12.849000Z",
-                "id": {
-                    "$oid": "6b169798101e223cef0bf555"
-                }
+                "code": "PRD-0007"
             },
             "user": "Administrador General",
-            "created_at": "07/12/2026 11:25"
+            "created_at": "07/12/2026 11:36"
         },
         {
-            "id": "6b169798101e223cef0bf556",
+            "id": "6b169a44e19286f5870cb505",
             "model": "Product",
-            "model_id": "6b169798101e223cef0bf555",
+            "model_id": "6b169a44e19286f5870cb504",
             "model_code": "PRD-0007",
             "action": "created",
             "changed_fields": [],
@@ -1131,14 +1125,10 @@ Ejemplo: `GET /audit-logs?model=Product&model_id=6751f0c2a1b2c3d4e5f60020`
                 "name": "Lápiz de grafito 2B",
                 "brand": "Faber-Castell",
                 "price": 25.5,
-                "code": "PRD-0007",
-                "created_at": "2026-12-07T11:25:12.849000Z",
-                "id": {
-                    "$oid": "6b169798101e223cef0bf555"
-                }
+                "code": "PRD-0007"
             },
             "user": "Administrador General",
-            "created_at": "07/12/2026 11:25"
+            "created_at": "07/12/2026 11:36"
         }
     ],
     "links": {
@@ -1254,10 +1244,15 @@ Archivos en [`../docs/postman/`](../docs/postman/):
 
 ## Pruebas y CI
 
-Pruebas Feature con PHPUnit (`tests/Feature`): login y logout, rutas protegidas (401), alta de producto con código y fecha, precio de más de 3 dígitos (422), acceso sin la sección (403), bitácora con el antes y el después, y reglas de perfiles (no eliminar con usuarios, secciones inexistentes).
+| Suite | Qué prueba | Base de datos |
+|---|---|---|
+| **Unit** (`tests/Unit`) | Comparación de secciones y perfiles sin importar el orden (`Profile::hasSameSections`, `User::hasProfile`, `User::hasSameProfiles`); reglas del PDF tomadas de los FormRequest reales: precio de máximo 3 dígitos y 2 decimales, y teléfono con código de país (con la misma normalización de espacios y guiones que la API) | No |
+| **Feature** (`tests/Feature`) | Login y logout, rutas protegidas (401), alta de producto con código y fecha, precio de más de 3 dígitos (422), acceso sin la sección (403), bitácora con el antes y el después, y reglas de perfiles (no eliminar con usuarios, secciones inexistentes) | Sí (`tap_test`) |
 
 ```powershell
-php artisan test
+php artisan test                      # todas
+php artisan test --testsuite=Unit     # solo unitarias (segundos, sin conexión a Atlas)
+php artisan test --testsuite=Feature
 ```
 
 - `phpunit.xml` fuerza la base **`tap_test`** (y `MAIL_MAILER=array`, así no se envían correos). La conexión es la de `DB_URI` en `.env`: en local las pruebas corren contra tu cluster, en una base aparte.
