@@ -2083,7 +2083,7 @@
                 {
                     "name": "Actualizar producto",
                     "request": {
-                        "method": "PUT",
+                        "method": "PATCH",
                         "header": [
                             {
                                 "key": "Accept",
@@ -2106,10 +2106,10 @@
                                 "{{product_id}}"
                             ]
                         },
-                        "description": "Actualiza nombre, marca y precio (se envían los tres campos). Registra un `updated` en la bitácora con el estado anterior y el nuevo.\n\n**Validaciones (ProductRequest):**\n- `name`: requerido, texto, máx. 150.\n- `brand`: requerido, texto, máx. 100.\n- `price`: requerido, numérico, 0 a 999.99, máx. 2 decimales (\"máximo 3 dígitos\" en la parte entera).\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** `productos`.\n\n> Los ejemplos de error de validación (422), 401, 403 y 404 son reales; los de éxito son representativos (los `id` cambian en cada instalación).",
+                        "description": "Edición **parcial** de un producto: solo se validan y guardan los campos enviados (`sometimes`). Registra un `updated` en la bitácora con el estado anterior y el nuevo, solo de los campos que cambiaron.\n\n`PUT /products/{id}` apunta al mismo método (lo registra `apiResource`), así que también acepta campos parciales.\n\n**Validaciones (UpdateProductRequest, hereda de ProductRequest; todos opcionales):**\n- `name`: texto, máx. 150. Si se envía, no puede ir vacío.\n- `brand`: texto, máx. 100. Si se envía, no puede ir vacío.\n- `price`: numérico, 0 a 999.99, máx. 2 decimales (\"máximo 3 dígitos\" en la parte entera).\n\nUn body vacío (`{}`) responde 200 sin cambios.\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** `productos`.\n\n> El ejemplo 200 es real. Los de 422 y 404 son reales con la versión anterior (mismas reglas); los `id` cambian en cada instalación.",
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"name\": \"Lápiz de grafito 2B\",\n    \"brand\": \"Faber-Castell\",\n    \"price\": 29.9\n}",
+                            "raw": "{\n    \"price\": 59.9\n}",
                             "options": {
                                 "raw": {
                                     "language": "json"
@@ -2119,9 +2119,9 @@
                     },
                     "response": [
                         {
-                            "name": "200 - Actualizado",
+                            "name": "200 - Actualizado (solo precio)",
                             "originalRequest": {
-                                "method": "PUT",
+                                "method": "PATCH",
                                 "header": [
                                     {
                                         "key": "Accept",
@@ -2146,7 +2146,7 @@
                                 },
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"name\": \"Lápiz de grafito 2B\",\n    \"brand\": \"Faber-Castell\",\n    \"price\": 29.9\n}",
+                                    "raw": "{\n    \"price\": 59.9\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -2164,12 +2164,12 @@
                                 }
                             ],
                             "cookie": [],
-                            "body": "{\n    \"data\": {\n        \"id\": \"6751f0c2a1b2c3d4e5f60020\",\n        \"code\": \"PRD-0007\",\n        \"name\": \"Lápiz de grafito 2B\",\n        \"brand\": \"Faber-Castell\",\n        \"price\": 29.9,\n        \"created_at\": \"05/12/2026 19:05\"\n    }\n}"
+                            "body": "{\n    \"data\": {\n        \"id\": \"6b1610f697574395c4001c36\",\n        \"code\": \"PRD-0010\",\n        \"name\": \"Lápiz de grafito 2B\",\n        \"brand\": \"Faber-Castell\",\n        \"price\": 59.9,\n        \"created_at\": \"07/12/2026 01:50\"\n    }\n}"
                         },
                         {
                             "name": "422 - Precio no numérico",
                             "originalRequest": {
-                                "method": "PUT",
+                                "method": "PATCH",
                                 "header": [
                                     {
                                         "key": "Accept",
@@ -2194,7 +2194,7 @@
                                 },
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"name\": \"Lápiz de grafito 2B\",\n    \"brand\": \"Faber-Castell\",\n    \"price\": \"abc\"\n}",
+                                    "raw": "{\n    \"price\": \"abc\"\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -2217,7 +2217,7 @@
                         {
                             "name": "404 - No existe",
                             "originalRequest": {
-                                "method": "PUT",
+                                "method": "PATCH",
                                 "header": [
                                     {
                                         "key": "Accept",
@@ -2242,7 +2242,7 @@
                                 },
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"name\": \"Lápiz de grafito 2B\",\n    \"brand\": \"Faber-Castell\",\n    \"price\": 29.9\n}",
+                                    "raw": "{\n    \"price\": 59.9\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -4221,7 +4221,7 @@
                 {
                     "name": "Actualizar perfil",
                     "request": {
-                        "method": "PUT",
+                        "method": "PATCH",
                         "header": [
                             {
                                 "key": "Accept",
@@ -4244,7 +4244,7 @@
                                 "{{profile_id}}"
                             ]
                         },
-                        "description": "Actualiza nombre y secciones. Registra un `updated` en la bitácora.\n\n**Validaciones (ProfileRequest):**\n- `name`: requerido, texto, máx. 100, **único** (al editar se ignora el propio perfil).\n- `sections`: requerido, arreglo con al menos 1 elemento.\n- `sections.*`: clave de una sección existente (ver **Secciones → Listar**).\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** `perfiles`.\n\n> Los ejemplos de error de validación (422), 401, 403 y 404 son reales; los de éxito son representativos (los `id` cambian en cada instalación).\n\n**403:** no se pueden cambiar las secciones de un perfil que el usuario tiene asignado (evita darse más permisos o dejar el sistema sin acceso). El nombre sí se puede cambiar.",
+                        "description": "Edición **parcial** de un perfil: solo se validan y guardan los campos enviados (`sometimes`). Registra un `updated` en la bitácora.\n\n`PUT /profiles/{id}` apunta al mismo método (lo registra `apiResource`), así que también acepta campos parciales.\n\n**Validaciones (UpdateProfileRequest, hereda de ProfileRequest; todos opcionales):**\n- `name`: texto, máx. 100, **único** (al editar se ignora el propio perfil).\n- `sections`: si se envía, arreglo con al menos 1 elemento (`[]` → 422).\n- `sections.*`: clave de una sección existente (ver **Secciones → Listar**).\n\n**Autenticación:** Bearer `{{token}}` (heredada).\n\n**Permiso de sección:** `perfiles`.\n\n**403:** no se pueden cambiar las secciones de un perfil que el usuario tiene asignado (evita darse más permisos o dejar el sistema sin acceso). El nombre sí se puede cambiar: si no se envía `sections`, no se compara nada.\n\n> Todos los ejemplos son respuestas reales; los `id` cambian en cada instalación.",
                         "body": {
                             "mode": "raw",
                             "raw": "{\n    \"name\": \"Almacén\",\n    \"sections\": [\n        \"productos\",\n        \"bitacora\"\n    ]\n}",
@@ -4259,7 +4259,7 @@
                         {
                             "name": "200 - Actualizado",
                             "originalRequest": {
-                                "method": "PUT",
+                                "method": "PATCH",
                                 "header": [
                                     {
                                         "key": "Accept",
@@ -4302,12 +4302,60 @@
                                 }
                             ],
                             "cookie": [],
-                            "body": "{\n    \"data\": {\n        \"id\": \"6751f0c2a1b2c3d4e5f60030\",\n        \"code\": \"PRF-0002\",\n        \"name\": \"Almacén\",\n        \"sections\": [\n            {\n                \"key\": \"productos\",\n                \"name\": \"Productos\"\n            },\n            {\n                \"key\": \"bitacora\",\n                \"name\": \"Bitácora\"\n            }\n        ],\n        \"created_at\": \"05/12/2026 19:10\"\n    }\n}"
+                            "body": "{\n    \"data\": {\n        \"id\": \"6b14f9fb8e6a59fadc0eeb63\",\n        \"code\": \"PRF-0003\",\n        \"name\": \"Almacén\",\n        \"sections\": [\n            {\n                \"key\": \"bitacora\",\n                \"name\": \"Bitácora\"\n            },\n            {\n                \"key\": \"productos\",\n                \"name\": \"Productos\"\n            }\n        ],\n        \"created_at\": \"06/12/2026 06:00\"\n    }\n}"
+                        },
+                        {
+                            "name": "200 - Solo nombre en perfil propio",
+                            "originalRequest": {
+                                "method": "PATCH",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json",
+                                        "type": "text"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json",
+                                        "type": "text"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/profiles/6b14c0bd11d3716f00051376",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "profiles",
+                                        "6b14c0bd11d3716f00051376"
+                                    ]
+                                },
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"name\": \"Administrador General\"\n}",
+                                    "options": {
+                                        "raw": {
+                                            "language": "json"
+                                        }
+                                    }
+                                }
+                            },
+                            "status": "OK",
+                            "code": 200,
+                            "_postman_previewlanguage": "json",
+                            "header": [
+                                {
+                                    "key": "Content-Type",
+                                    "value": "application/json"
+                                }
+                            ],
+                            "cookie": [],
+                            "body": "{\n    \"data\": {\n        \"id\": \"6b14c0bd11d3716f00051376\",\n        \"code\": \"PRF-0001\",\n        \"name\": \"Administrador General\",\n        \"sections\": [\n            {\n                \"key\": \"bitacora\",\n                \"name\": \"Bitácora\"\n            },\n            {\n                \"key\": \"perfiles\",\n                \"name\": \"Perfiles\"\n            },\n            {\n                \"key\": \"productos\",\n                \"name\": \"Productos\"\n            },\n            {\n                \"key\": \"usuarios\",\n                \"name\": \"Usuarios\"\n            }\n        ],\n        \"created_at\": \"06/12/2026 01:56\"\n    }\n}"
                         },
                         {
                             "name": "422 - Sin secciones",
                             "originalRequest": {
-                                "method": "PUT",
+                                "method": "PATCH",
                                 "header": [
                                     {
                                         "key": "Accept",
@@ -4355,7 +4403,7 @@
                         {
                             "name": "403 - Cambiar secciones de un perfil propio",
                             "originalRequest": {
-                                "method": "PUT",
+                                "method": "PATCH",
                                 "header": [
                                     {
                                         "key": "Accept",
@@ -4370,7 +4418,7 @@
                                 ],
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"name\": \"Administrador\",\n    \"sections\": [\n        \"productos\"\n    ]\n}",
+                                    "raw": "{\n    \"name\": \"Administrador General\",\n    \"sections\": [\n        \"productos\"\n    ]\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -4378,13 +4426,13 @@
                                     }
                                 },
                                 "url": {
-                                    "raw": "{{base_url}}/profiles/{{profile_id}}",
+                                    "raw": "{{base_url}}/profiles/6b14c0bd11d3716f00051376",
                                     "host": [
                                         "{{base_url}}"
                                     ],
                                     "path": [
                                         "profiles",
-                                        "{{profile_id}}"
+                                        "6b14c0bd11d3716f00051376"
                                     ]
                                 }
                             },

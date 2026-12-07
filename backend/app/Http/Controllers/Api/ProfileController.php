@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Profile\ProfileRequest;
+use App\Http\Requests\Profile\UpdateProfileRequest;
 use App\Http\Resources\ProfileResource;
 use App\Models\Profile;
 use App\Models\User;
@@ -36,10 +37,11 @@ class ProfileController extends Controller
     }
 
     /** Actualiza nombre y secciones. */
-    public function update(ProfileRequest $request, Profile $profile): ProfileResource|JsonResponse
+    public function update(UpdateProfileRequest $request, Profile $profile): ProfileResource|JsonResponse
     {
         // Las secciones de un perfil propio no se tocan: ni escalar permisos ni quedarse sin acceso
-        if ($request->user()->hasProfile($profile->id)
+        if ($request->has('sections')
+            && $request->user()->hasProfile($profile->id)
             && ! $profile->hasSameSections($request->validated('sections'))) {
             return response()->json([
                 'message' => 'No puedes cambiar las secciones de un perfil que tienes asignado.',
