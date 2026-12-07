@@ -1,6 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { AlertService } from '../../../shared/services/alert.service';
 import { saveBlob } from '../../../shared/utils/download';
 import { matchesSearch } from '../../../shared/utils/search';
@@ -22,7 +21,6 @@ import { TableSkeletonComponent } from '../../../shared/components/table-skeleto
 export class UsersListComponent {
   private readonly service = inject(UsersService);
   private readonly dialog = inject(MatDialog);
-  private readonly snackBar = inject(MatSnackBar);
   private readonly alert = inject(AlertService);
 
   readonly users = signal<UserItem[]>([]);
@@ -58,8 +56,11 @@ export class UsersListComponent {
       .afterClosed()
       .subscribe((saved) => {
         if (saved) {
-          const msg = user ? 'Usuario actualizado.' : 'Usuario creado. Se enviaron sus credenciales por correo.';
-          this.snackBar.open(msg, 'Cerrar', { duration: 4000 });
+          this.alert.showAlert(
+            user
+              ? { title: 'Usuario actualizado' }
+              : { title: 'Usuario creado', text: 'Se enviaron sus credenciales por correo.' },
+          );
           this.load();
         }
       });
