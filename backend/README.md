@@ -174,8 +174,10 @@ app/
       Auth/ForgotPasswordRequest.php     -> recuperación de contraseña
       Account/UpdateAccountRequest.php   -> mi cuenta: solo nombre y teléfono (hereda reglas del alta)
       Account/ChangePasswordRequest.php  -> mi cuenta: contraseña actual + nueva confirmada
-      Product/ProductRequest.php
-      Profile/ProfileRequest.php
+      Product/ProductRequest.php         -> alta de producto
+      Product/UpdateProductRequest.php   -> edición parcial (reglas del alta con sometimes)
+      Profile/ProfileRequest.php         -> alta de perfil
+      Profile/UpdateProfileRequest.php   -> edición parcial (reglas del alta con sometimes)
       User/StoreUserRequest.php          -> alta (foto requerida)
       User/UpdateUserRequest.php         -> edición parcial (reglas del alta con sometimes, sin foto)
       User/UpdateUserPhotoRequest.php    -> cambio de foto (solo la regla de la foto)
@@ -204,6 +206,9 @@ resources/views/emails/user-credentials.blade.php  -> plantilla del correo
 resources/views/exports/table.blade.php            -> plantilla genérica del PDF
 routes/api.php
 storage/app/public/users/                -> fotos de perfil (no se suben al repo)
+tests/
+  Concerns/RefreshMongoDatabase.php      -> borra y vuelve a sembrar la base *_test antes de cada prueba
+  Feature/                               -> AuthTest, ProductTest, ProfileTest
 ```
 
 ---
@@ -248,13 +253,13 @@ storage/app/public/users/                -> fotos de perfil (no se suben al repo
 | GET | [`/products`](#get-products) | Lista los productos | `section:productos` |
 | POST | [`/products`](#post-products) | Crea un producto | `section:productos` |
 | GET | [`/products/{id}`](#get-productsid) | Detalle de un producto | `section:productos` |
-| PUT | [`/products/{id}`](#put-productsid) | Actualiza un producto | `section:productos` |
+| PATCH | [`/products/{id}`](#patch-productsid) | Actualiza solo los campos enviados | `section:productos` |
 | DELETE | [`/products/{id}`](#delete-productsid) | Elimina un producto | `section:productos` |
 | GET | [`/products/export/{format}`](#exportaciones) | Descarga el listado en PDF o Excel | `section:productos` |
 | GET | [`/profiles`](#get-profiles) | Lista los perfiles | `section:perfiles` |
 | POST | [`/profiles`](#post-profiles) | Crea un perfil | `section:perfiles` |
 | GET | [`/profiles/{id}`](#get-profilesid) | Detalle del perfil (modal) | `section:perfiles` |
-| PUT | [`/profiles/{id}`](#put-profilesid) | Actualiza un perfil | `section:perfiles` |
+| PATCH | [`/profiles/{id}`](#patch-profilesid) | Actualiza solo los campos enviados | `section:perfiles` |
 | DELETE | [`/profiles/{id}`](#delete-profilesid) | Elimina un perfil sin usuarios | `section:perfiles` |
 | GET | [`/profiles/export/{format}`](#exportaciones) | Descarga el listado en PDF o Excel | `section:perfiles` |
 | GET | [`/users`](#get-users) | Lista los usuarios | `section:usuarios` |
@@ -548,7 +553,7 @@ Recuperación de contraseña. Valida que el correo pertenezca a un usuario, gene
 
 Requieren `Authorization: Bearer <token>` y la sección **`productos`**. Errores comunes a todos: **401** sin token y **403** sin la sección (ver [Convenciones](#convenciones-de-la-api)).
 
-**Validaciones** (`ProductRequest`, en alta y edición):
+**Validaciones** (`ProductRequest` en el alta; en la edición, `UpdateProductRequest` aplica las mismas reglas solo a los campos enviados):
 
 | Campo | Reglas |
 |---|---|
@@ -661,20 +666,35 @@ Detalle de un producto. **200** con `{"data": {...}}`, igual que en el alta.
 }
 ```
 
-#### `PUT /products/{id}`
+#### `PATCH /products/{id}`
 
-Actualiza nombre, marca y precio. Se envían **los tres campos**, con las mismas validaciones del alta. Registra un `updated` en la bitácora con el estado anterior y el nuevo.
+Edición parcial: solo se validan y guardan los campos enviados (`sometimes`), con las mismas reglas del alta. Registra un `updated` en la bitácora con el estado anterior y el nuevo de los campos que cambiaron.
+
+- `PUT /products/{id}` apunta al mismo método (lo registra `apiResource`), pero se documenta `PATCH` porque la operación es parcial.
+- Un campo enviado vacío (`"name": ""`) da 422; un body vacío (`{}`) responde 200 sin cambios.
 
 **Request**
 ```json
 {
-    "name": "Lápiz de grafito 2B",
-    "brand": "Faber-Castell",
-    "price": 29.90
+    "price": 59.9
 }
 ```
 
-**200 OK**: `{"data": {...}}` con el producto actualizado. **404** si no existe. **422** con los mismos errores del alta.
+**200 OK**
+```json
+{
+    "data": {
+        "id": "6b1610f697574395c4001c36",
+        "code": "PRD-0010",
+        "name": "Lápiz de grafito 2B",
+        "brand": "Faber-Castell",
+        "price": 59.9,
+        "created_at": "07/12/2026 01:50"
+    }
+}
+```
+
+**404** si no existe. **422** con los mismos errores del alta.
 
 #### `DELETE /products/{id}`
 
@@ -695,7 +715,7 @@ Elimina el producto. Registra un `deleted` en la bitácora con su último estado
 
 Requieren token y la sección **`perfiles`**.
 
-**Validaciones** (`ProfileRequest`):
+**Validaciones** (`ProfileRequest` en el alta; en la edición, `UpdateProfileRequest` aplica las mismas reglas solo a los campos enviados):
 
 | Campo | Reglas |
 |---|---|
@@ -797,11 +817,14 @@ En la respuesta, `sections` trae la clave **y el nombre** de cada sección, list
 
 Detalle para el modal: código, nombre, fecha de creación y secciones relacionadas. **200** con `{"data": {...}}`, igual que en el alta. **404** si no existe.
 
-#### `PUT /profiles/{id}`
+#### `PATCH /profiles/{id}`
 
-Actualiza nombre y secciones, con las mismas validaciones del alta. **200** con `{"data": {...}}`. Registra un `updated` en la bitácora.
+Edición parcial: solo se validan y guardan los campos enviados (`sometimes`), con las mismas reglas del alta. **200** con `{"data": {...}}`. Registra un `updated` en la bitácora.
 
-**403 Forbidden**: el usuario intenta cambiar las secciones de un perfil que él mismo tiene asignado. Sí puede cambiarle el nombre o reenviar las mismas secciones en otro orden.
+- `PUT /profiles/{id}` apunta al mismo método (lo registra `apiResource`).
+- Si se envía `sections`, debe traer al menos 1 elemento (`[]` → 422).
+
+**403 Forbidden**: el usuario intenta cambiar las secciones de un perfil que él mismo tiene asignado. Sí puede cambiarle el nombre (sin enviar `sections`) o reenviar las mismas secciones en otro orden.
 ```json
 {
     "message": "No puedes cambiar las secciones de un perfil que tienes asignado."
@@ -1176,6 +1199,26 @@ Archivos en [`../docs/postman/`](../docs/postman/):
 
 ---
 
+## Pruebas y CI
+
+Pruebas Feature con PHPUnit (`tests/Feature`): login y logout, rutas protegidas (401), alta de producto con código y fecha, precio de más de 3 dígitos (422), acceso sin la sección (403), bitácora con el antes y el después, y reglas de perfiles (no eliminar con usuarios, secciones inexistentes).
+
+```powershell
+php artisan test
+```
+
+- `phpunit.xml` fuerza la base **`tap_test`** (y `MAIL_MAILER=array`, así no se envían correos). La conexión es la de `DB_URI` en `.env`: en local las pruebas corren contra tu cluster, en una base aparte.
+- Antes de cada prueba, `RefreshMongoDatabase` borra esa base, crea los índices y corre el seeder. Como protección, se niega a correr si el nombre de la base no termina en `_test`.
+
+**GitHub Actions** (`.github/workflows/ci.yml`), en cada push a `main`/`master` y en cada pull request:
+
+| Job | Pasos |
+|---|---|
+| Backend | MongoDB 7 como servicio, PHP 8.2 con la extensión `mongodb`, `composer install`, Pint (`--test`) y `php artisan test` |
+| Frontend | Node 22, `npm ci` y `ng build` |
+
+---
+
 ## Comandos útiles
 
 ```powershell
@@ -1183,5 +1226,6 @@ php artisan serve                 # levantar la API
 php artisan route:list --path=api # ver las rutas de la API
 php artisan storage:link          # enlace public/storage -> storage/app/public (fotos)
 ./vendor/bin/pint                 # formato PSR-12
+php artisan test                  # pruebas Feature (base tap_test)
 php artisan tinker                # consola interactiva
 ```

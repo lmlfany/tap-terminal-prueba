@@ -2,7 +2,7 @@
 
 Sistema de administración de **productos, usuarios y perfiles** con control de acceso por secciones, bitácora de cambios y exportación a PDF/Excel.
 
-> Estado actual: backend y frontend completos: **autenticación, recuperación de contraseña, "Mi cuenta", permisos por sección, productos, perfiles, usuarios, bitácora y exportaciones PDF/Excel** (ver [Checklist](#checklist-del-pdf)). Pendientes opcionales: pruebas, Swagger y CI.
+> Estado actual: backend y frontend completos: **autenticación, recuperación de contraseña, "Mi cuenta", permisos por sección, productos, perfiles, usuarios, bitácora y exportaciones PDF/Excel** (ver [Checklist](#checklist-del-pdf)), con pruebas Feature y CI en GitHub Actions. Pendiente opcional: Swagger.
 
 ## Documentación
 
@@ -34,6 +34,7 @@ Sistema de administración de **productos, usuarios y perfiles** con control de 
 
 ```
 /backend        -> API Laravel 11 (ver backend/README.md)
+/.github        -> workflow de CI (GitHub Actions)
 /frontend       -> App Angular 19 (ver frontend/README.md)
 /docs/postman   -> colección y environment de Postman
 /docs/notas     -> notas de estudio de las decisiones técnicas
@@ -194,6 +195,7 @@ Se consulta con `GET /api/audit-logs`, con filtros por `model` y `model_id` y pa
 - [x] Acciones: Editar, Eliminar, Ver *(backend)*
 - [x] Descarga PDF y Excel *(backend)*
 - [x] Alta con código autogenerado y validaciones *(backend)*
+- [x] Edición parcial (`PATCH`, campos opcionales) *(backend)*
 - [x] Pantalla: tabla, buscador, Ver / Editar / Eliminar, alta en modal con validaciones y descarga PDF/Excel *(frontend)*
 
 ### Usuarios
@@ -209,6 +211,7 @@ Se consulta con `GET /api/audit-logs`, con filtros por `model` y `model_id` y pa
 - [x] Listado (Código, Nombre, Fecha) *(backend)*
 - [x] Acciones: Editar, Eliminar, Detalle con secciones relacionadas *(backend)*
 - [x] Descarga PDF y Excel *(backend)*
+- [x] Edición parcial (`PATCH`, campos opcionales) *(backend)*
 - [x] Pantalla: tabla, buscador, detalle en modal con secciones, Editar / Eliminar y descarga PDF/Excel *(frontend)*
 
 ### Consideraciones adicionales
@@ -219,6 +222,11 @@ Se consulta con `GET /api/audit-logs`, con filtros por `model` y `model_id` y pa
 - [x] Validación con Reactive Forms *(login, recuperación, productos, perfiles, usuarios y Mi cuenta)*, con los errores 422 del backend en cada campo
 - [x] Bitácora (trait `Auditable` → `audit_logs`) *(backend)*
 - [x] Pantalla de bitácora: filtro por módulo, paginación y comparación anterior/actual en modal *(frontend)*
+
+### Extras
+- [x] Pruebas Feature con PHPUnit sobre una base `tap_test` ([cómo correrlas](backend/README.md#pruebas-y-ci))
+- [x] CI con GitHub Actions: Pint, pruebas del backend y build del frontend
+- [ ] Swagger
 
 ---
 
@@ -262,6 +270,8 @@ Se consulta con `GET /api/audit-logs`, con filtros por `model` y `model_id` y pa
 | **Correo único** con `Rule::unique('mongodb.users', 'email')->ignore($id, '_id')`, además del índice único | La regla da un 422 legible; el índice garantiza la unicidad aunque dos altas lleguen al mismo tiempo. El correo se guarda en minúsculas y el login también lo normaliza, así que `Admin@TapTerminal.test` entra igual. |
 | `profile_ids` opcional; cada id debe **existir** en `profiles` | Sin llaves foráneas en MongoDB, la integridad se valida en el FormRequest. El listado y el detalle devuelven `profiles: [{id, code, name}]` listo para mostrarse. |
 | Edición de usuario con **`PATCH`** y campos opcionales (`sometimes`) | `PUT` significa reemplazar el recurso completo; editar un usuario casi siempre es parcial. Solo se valida y guarda lo que se envía, así el cliente no reenvía datos que no cambió y la bitácora registra solo lo que cambió. `PUT /users/{id}` apunta al mismo método (lo registra `apiResource`). |
+| Edición de productos y perfiles con **`PATCH`**: `UpdateProductRequest` y `UpdateProfileRequest` heredan del request del alta y anteponen `sometimes` a cada regla | Mismo criterio que en usuarios. Al heredar, las reglas (precio máx. 3 dígitos, nombre de perfil único), los mensajes y los nombres de campo están en un solo lugar. |
+| En perfiles, la regla "no cambiar las secciones de un perfil propio" solo se evalúa si llegan `sections` (`$request->has('sections')`) | Con edición parcial se puede renombrar el propio perfil sin mandar secciones; si no llegan, no hay nada que comparar. |
 | La foto se cambia en su propio endpoint: **`POST /users/{id}/photo`** | PHP solo procesa `multipart/form-data` en `POST`; en `PUT`/`PATCH` el body llega vacío. Antes se usaba `POST` + `_method=PUT` con todos los campos; al separar la foto, la edición de datos queda en `PATCH` con JSON y cada request hace una sola cosa. El frontend sigue el mismo flujo: `PATCH` con los datos y, solo si se eligió una foto nueva, `POST /photo` después (en secuencia con `switchMap`, para que la última respuesta sea la más reciente). |
 | **Un usuario no puede eliminarse a sí mismo** (403) | Evita quedarse sin sesión a mitad de la operación o borrar al único administrador por error. |
 | **Nadie cambia sus propios permisos** (403): ni sus `profile_ids` ni las secciones de un perfil que tiene asignado | Sin esto, quien tiene la sección `usuarios` podría asignarse el perfil Administrador, y quien tiene `perfiles` podría agregarse secciones o quitárselas al perfil Administrador y dejar el sistema sin acceso. Con la regla, quien edita siempre conserva sus propios permisos. Se comparan los conjuntos (sin importar el orden) para que el formulario pueda reenviar los mismos valores. Lo que queda abierto: quien administra usuarios puede dar el perfil Administrador a **otra** cuenta; eso se asume como un rol de confianza. |
@@ -303,7 +313,6 @@ Se consulta con `GET /api/audit-logs`, con filtros por `model` y `model_id` y pa
 | Descargas con `responseType: 'blob'` y `observe: 'response'`, con `Content-Disposition` expuesto en CORS | El archivo conserva el nombre que genera el backend (`productos-20261207-012621.pdf`). Sin exponer el header, el navegador no deja leerlo y se usa un nombre de respaldo. |
 | **Pendiente (si da tiempo):** recuperación con código o enlace de un solo uso | Lo ideal es enviar un código o enlace temporal y que el usuario elija su nueva contraseña (o forzar el cambio de la temporal al iniciar sesión). Se dejó la contraseña temporal porque es lo que pide el PDF ("enviar credenciales al correo"). |
 | **Pendiente (al final):** entrega de correos a buzones reales | El sandbox de Mailtrap no entrega al destinatario; quien revise en local ve los correos en su propia bandeja de Mailtrap (con sus credenciales en `.env`). Para entregar a correos reales se necesita un SMTP de envío (Mailtrap Email Sending con dominio verificado u otro proveedor). |
-| **Pendiente (si da tiempo):** edición parcial (`PATCH`) también en productos y perfiles | Hoy usan un solo `ProductRequest`/`ProfileRequest` para alta y edición, así que en la edición todos los campos son obligatorios. Se aplicaría el mismo patrón que en usuarios (`sometimes` en un request de edición). |
 | **Pendiente (si da tiempo):** filtros, orden y paginación en los listados (`?search=&sort=&direction=&page=&per_page=`) | Con `laravel-mongodb` se traduce a `where` con regex, `orderBy` y `paginate` (como en la bitácora). Los campos de orden deben venir de una lista permitida. Alternativa sin backend: `MatTableDataSource` de Angular Material filtra, ordena y pagina en el cliente. |
 | **Pendiente (si da tiempo):** exportar por negociación de contenido (`GET /products` con `Accept: application/pdf` o `.xlsx`) | Un solo endpoint por recurso: el listado y sus descargas son representaciones del mismo recurso, sin rutas extra. Se usó `/{módulo}/export/{format}` por ser más fácil de probar y descargar desde un enlace; ambas formas pueden convivir. |
 
