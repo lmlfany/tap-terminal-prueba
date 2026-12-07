@@ -1,0 +1,129 @@
+<app-modal size="xl" eyebrow="Mi cuenta" title="Mi perfil" subtitle="Actualiza tus datos personales y tu contraseña.">
+  @if (auth.user(); as u) {
+    <div class="modal-box info-grid">
+      <div>
+        <span>Usuario</span>
+        <strong>{{ u.email }}</strong>
+      </div>
+      <div>
+        <span>Perfiles</span>
+        <strong>
+          @for (p of u.profiles ?? []; track p.id; let last = $last) {
+            {{ p.name }}{{ last ? '' : ', ' }}
+          } @empty {
+            Sin perfil
+          }
+        </strong>
+      </div>
+    </div>
+    <p class="modal-text">Tu correo y tus perfiles solo los puede cambiar un administrador.</p>
+  }
+
+  <!-- Datos personales -->
+  <form [formGroup]="dataForm" (ngSubmit)="saveData()" novalidate>
+    <h3 class="form-section-title">Datos personales</h3>
+
+    <div class="field">
+      <label for="account-name">Nombre *</label>
+      <input id="account-name" class="input" formControlName="name" placeholder="Escribe tu nombre completo" />
+      @if (dataForm.controls.name.touched && dataForm.controls.name.hasError('required')) {
+        <p class="field-error">El nombre es obligatorio.</p>
+      }
+      @if (dataForm.controls.name.hasError('server')) {
+        <p class="field-error">{{ dataForm.controls.name.getError('server') }}</p>
+      }
+    </div>
+
+    <div class="field">
+      <label for="account-phone">Teléfono (opcional)</label>
+      <input id="account-phone" class="input" type="tel" formControlName="phone" placeholder="+525512345678" />
+      <p class="hint">Incluye el código de país, sin espacios. Ej. +525512345678</p>
+      @if (dataForm.controls.phone.touched && dataForm.controls.phone.hasError('pattern')) {
+        <p class="field-error">Debe iniciar con + y el código de país.</p>
+      }
+      @if (dataForm.controls.phone.hasError('server')) {
+        <p class="field-error">{{ dataForm.controls.phone.getError('server') }}</p>
+      }
+    </div>
+
+    <div class="field">
+      <span class="label">Foto de perfil</span>
+      <div class="upload" [class.has-photo]="preview()">
+        @if (preview()) {
+          <img [src]="preview()" alt="Vista previa de tu foto de perfil" />
+        }
+        <div class="upload-text">
+          <strong>{{ fileName() ?? (preview() ? 'Foto de perfil' : 'Sin foto') }}</strong>
+          <small>{{ fileName() ? 'Se guardará al presionar Guardar datos' : 'JPG, PNG o WEBP, máx. 2 MB' }}</small>
+        </div>
+        <label class="btn btn-soft">
+          {{ preview() ? 'Cambiar foto' : 'Subir foto' }}
+          <input type="file" accept="image/jpeg,image/png,image/webp" (change)="onPhoto($event)" hidden />
+        </label>
+      </div>
+      @if (photoError()) {
+        <p class="field-error">{{ photoError() }}</p>
+      }
+    </div>
+
+    <div class="form-section-actions">
+      <button class="btn btn-primary" type="submit" [disabled]="savingData()">
+        {{ savingData() ? 'Guardando…' : 'Guardar datos' }}
+      </button>
+    </div>
+  </form>
+
+  <!-- Contraseña -->
+  <form [formGroup]="passwordForm" (ngSubmit)="changePassword()" novalidate>
+    <h3 class="form-section-title">Cambiar contraseña</h3>
+
+    <div class="field">
+      <label for="account-current-password">Contraseña actual *</label>
+      <input id="account-current-password" class="input" type="password" formControlName="current_password" autocomplete="current-password" />
+      @if (passwordForm.controls.current_password.touched && passwordForm.controls.current_password.hasError('required')) {
+        <p class="field-error">Escribe tu contraseña actual.</p>
+      }
+      @if (passwordForm.controls.current_password.hasError('server')) {
+        <p class="field-error">{{ passwordForm.controls.current_password.getError('server') }}</p>
+      }
+    </div>
+
+    <div class="field">
+      <label for="account-password">Nueva contraseña *</label>
+      <input id="account-password" class="input" type="password" formControlName="password" autocomplete="new-password" />
+      <p class="hint">Mínimo 8 caracteres, con letras y números.</p>
+      @if (passwordForm.controls.password.touched && passwordForm.controls.password.hasError('required')) {
+        <p class="field-error">Escribe la nueva contraseña.</p>
+      }
+      @if (passwordForm.controls.password.hasError('minlength') || passwordForm.controls.password.hasError('pattern')) {
+        <p class="field-error">Debe tener al menos 8 caracteres, con letras y números.</p>
+      }
+      @if (passwordForm.controls.password.hasError('server')) {
+        <p class="field-error">{{ passwordForm.controls.password.getError('server') }}</p>
+      }
+    </div>
+
+    <div class="field">
+      <label for="account-password-confirmation">Confirmar nueva contraseña *</label>
+      <input id="account-password-confirmation" class="input" type="password" formControlName="password_confirmation" autocomplete="new-password" />
+      @if (passwordForm.controls.password_confirmation.touched && passwordForm.controls.password_confirmation.hasError('required')) {
+        <p class="field-error">Confirma la nueva contraseña.</p>
+      }
+      @if (passwordForm.controls.password_confirmation.touched && passwordForm.hasError('mismatch')) {
+        <p class="field-error">Las contraseñas no coinciden.</p>
+      }
+    </div>
+
+    <p class="modal-text">Al cambiarla se cerrarán tus sesiones en otros dispositivos.</p>
+
+    <div class="form-section-actions">
+      <button class="btn btn-primary" type="submit" [disabled]="savingPassword()">
+        {{ savingPassword() ? 'Actualizando…' : 'Cambiar contraseña' }}
+      </button>
+    </div>
+  </form>
+
+  <ng-container modal-actions>
+    <button class="btn btn-neutral" type="button" mat-dialog-close>Cerrar</button>
+  </ng-container>
+</app-modal>

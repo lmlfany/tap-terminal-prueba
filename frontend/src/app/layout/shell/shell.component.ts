@@ -1,9 +1,11 @@
 import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map, startWith } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
+import { AccountDialogComponent } from '../../features/account/account-dialog/account-dialog.component';
 
 interface MenuItem {
   section: string;
@@ -35,8 +37,12 @@ const MENU: MenuItem[] = [
 export class ShellComponent {
   readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly dialog = inject(MatDialog);
 
   readonly menu = computed(() => MENU.filter((item) => this.auth.sections().includes(item.section)));
+
+  /** Perfiles del usuario para la tarjeta del encabezado, ej. "Administrador". */
+  readonly profileNames = computed(() => (this.auth.user()?.profiles ?? []).map((p) => p.name).join(' · '));
 
   /** Se recalcula en cada navegación. */
   readonly page = toSignal(
@@ -50,6 +56,11 @@ export class ShellComponent {
 
   logout(): void {
     this.auth.logout();
+  }
+
+  /** Abre "Mi perfil"; al guardar, AuthService actualiza el usuario y este encabezado se refresca solo. */
+  openAccount(): void {
+    this.dialog.open(AccountDialogComponent);
   }
 
   /** Lee el `data` de la ruta hija más profunda (la página activa). */

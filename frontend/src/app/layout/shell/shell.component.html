@@ -27,10 +27,20 @@
         <h1>{{ page().heading }}</h1>
       </div>
 
-      <div class="user-card">
-        <strong>{{ auth.user()?.name }}</strong>
-        <small>{{ auth.user()?.email }}</small>
-      </div>
+      @if (auth.user(); as u) {
+        <button class="user-card" type="button" (click)="openAccount()" aria-label="Editar mi perfil">
+          @if (u.photo_url) {
+            <img [src]="u.photo_url" alt="" />
+          } @else {
+            <span class="avatar" aria-hidden="true">{{ u.name.charAt(0) }}</span>
+          }
+          <span class="user-info">
+            <strong>{{ u.name }}</strong>
+            <small>{{ profileNames() || 'Sin perfil' }}</small>
+          </span>
+          <mat-icon fontSet="material-icons-outlined" aria-hidden="true">edit</mat-icon>
+        </button>
+      }
     </header>
 
     @if (page().subtitle) {

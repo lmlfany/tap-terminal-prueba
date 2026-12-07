@@ -28,9 +28,11 @@ export class UsersListComponent {
   readonly loading = signal(true);
   readonly search = signal('');
 
-  /** Filtra en el navegador por nombre, correo o código. */
+  /** Filtra en el navegador por nombre, correo, código o perfil. */
   readonly filtered = computed(() =>
-    this.users().filter((u) => matchesSearch(this.search(), u.name, u.email, u.code)),
+    this.users().filter((u) =>
+      matchesSearch(this.search(), u.name, u.email, u.code, ...(u.profiles ?? []).map((p) => p.name)),
+    ),
   );
 
   constructor() {

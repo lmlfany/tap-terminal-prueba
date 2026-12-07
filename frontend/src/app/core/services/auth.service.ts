@@ -3,7 +3,8 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, catchError, map, of, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { LoginResponse, MeResponse, User } from '../models/auth.model';
+import { ApiResponse } from '../models/api.model';
+import { AccountPayload, ChangePasswordPayload, LoginResponse, MeResponse, User } from '../models/auth.model';
 
 /**
  * Maneja la sesión: token, usuario y secciones permitidas.
@@ -73,6 +74,29 @@ export class AuthService {
   /** Ajusta la ruta a la que definiste en routes/api.php. */
   forgotPassword(email: string) {
     return this.http.post<{ message: string }>(`${this.api}/auth/forgot-password`, { email });
+  }
+
+  /** Mi cuenta: nombre y teléfono. Refresca el usuario de la sesión. */
+  updateAccount(payload: AccountPayload): Observable<User> {
+    return this.http.put<ApiResponse<User>>(`${this.api}/auth/me`, payload).pipe(
+      map((res) => res.data),
+      tap((user) => this.user.set(user)),
+    );
+  }
+
+  /** Mi cuenta: foto de perfil (form-data). */
+  updatePhoto(photo: File): Observable<User> {
+    const body = new FormData();
+    body.append('photo', photo);
+    return this.http.post<ApiResponse<User>>(`${this.api}/auth/me/photo`, body).pipe(
+      map((res) => res.data),
+      tap((user) => this.user.set(user)),
+    );
+  }
+
+  /** Mi cuenta: cambia la contraseña; el backend cierra las demás sesiones. */
+  changePassword(payload: ChangePasswordPayload) {
+    return this.http.put<{ message: string }>(`${this.api}/auth/me/password`, payload);
   }
 
   private setSession(token: string, user: User, sections: string[]): void {

@@ -18,7 +18,7 @@
   <input
     class="search"
     type="search"
-    placeholder="Buscar por nombre, correo o código"
+    placeholder="Buscar por nombre, correo, código o perfil"
     aria-label="Buscar usuarios"
     [value]="search()"
     (input)="search.set($any($event.target).value)"
@@ -38,6 +38,7 @@
             <th>Código</th>
             <th>Usuario</th>
             <th>Nombre</th>
+            <th>Perfil</th>
             <th>Fecha de creación</th>
             <th>Acciones</th>
           </tr>
@@ -48,6 +49,15 @@
               <td><span class="chip">{{ u.code }}</span></td>
               <td>{{ u.email }}</td>
               <td>{{ u.name }}</td>
+              <td>
+                <div class="chip-list">
+                  @for (p of u.profiles ?? []; track p.id) {
+                    <span class="chip chip-neutral">{{ p.name }}</span>
+                  } @empty {
+                    <span class="muted">Sin perfil</span>
+                  }
+                </div>
+              </td>
               <td>{{ u.created_at }}</td>
               <td>
                 <div class="row-actions">
