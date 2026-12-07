@@ -1,0 +1,30 @@
+:root {
+  // Marca TAP
+  --tap-yellow: #FFC20E;
+  --tap-yellow-soft: #FFF1C2;
+  --tap-yellow-text: #6B5200; // texto sobre amarillo suave
+  --tap-ink: #1C1A12;         // texto sobre amarillo fuerte
+
+  // Base
+  --bg: #F6F5F0;
+  --surface: #FFFFFF;
+  --text: #1F2433;
+  --muted: #6B7280;
+  --border: #EDEDED;
+
+  // Estados (chips)
+  --danger-bg: #FDE2E2;
+  --danger-text: #9B1C1C;
+  --neutral-bg: #EEF2F7;
+
+  --radius-card: 16px;
+  --radius-pill: 999px;
+}
+
+html, body { height: 100%; }
+body {
+  margin: 0;
+  font-family: Inter, system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
