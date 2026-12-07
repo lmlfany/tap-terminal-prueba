@@ -24,7 +24,7 @@ export class ProfilesService {
   }
 
   update(id: string, payload: ProfilePayload) {
-    return this.http.put<ApiResponse<Profile>>(`${this.url}/${id}`, payload).pipe(map((r) => r.data));
+    return this.http.patch<ApiResponse<Profile>>(`${this.url}/${id}`, payload).pipe(map((r) => r.data));
   }
 
   delete(id: string) {

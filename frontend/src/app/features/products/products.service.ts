@@ -20,7 +20,7 @@ export class ProductsService {
   }
 
   update(id: string, payload: ProductPayload) {
-    return this.http.put<ApiResponse<Product>>(`${this.url}/${id}`, payload).pipe(map((r) => r.data));
+    return this.http.patch<ApiResponse<Product>>(`${this.url}/${id}`, payload).pipe(map((r) => r.data));
   }
 
   delete(id: string) {
