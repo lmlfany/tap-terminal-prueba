@@ -29,4 +29,7 @@ class ExportService
             default => throw new InvalidArgumentException("Formato no soportado: {$format}"),
         };
     }
+
+    /** Formatos soportados*/
+    public const FORMATS = ['pdf', 'excel'];
 }

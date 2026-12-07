@@ -11,7 +11,8 @@ use App\Services\UserService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-
+use App\Services\ExportService;
+use Symfony\Component\HttpFoundation\Response;
 /** CRUD de usuarios. */
 class UserController extends Controller
 {
@@ -64,5 +65,16 @@ class UserController extends Controller
         $this->users->delete($user);
 
         return response()->json(['message' => 'Usuario eliminado.']);
+    }
+
+    /** Descarga el listado de usuarios en PDF o Excel. */
+    public function export(string $format, ExportService $exports): Response
+    {
+        return $exports->download($format, 'Usuarios', [
+            'Código' => fn (User $u) => $u->code,
+            'Usuario' => fn (User $u) => $u->email,
+            'Nombre' => fn (User $u) => $u->name,
+            'Fecha de creación' => fn (User $u) => $u->created_at?->format('d/m/Y H:i'),
+        ], User::orderByDesc('created_at')->get());
     }
 }

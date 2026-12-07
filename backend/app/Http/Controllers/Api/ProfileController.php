@@ -9,7 +9,8 @@ use App\Models\Profile;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-
+use App\Services\ExportService;
+use Symfony\Component\HttpFoundation\Response;
 class ProfileController extends Controller
 {
     /** Lista los perfiles. */
@@ -52,5 +53,14 @@ class ProfileController extends Controller
         $profile->delete();
 
         return response()->json(['message' => 'Perfil eliminado.']);
+    }
+    /** Descarga el listado de perfiles en PDF o Excel. */
+    public function export(string $format, ExportService $exports): Response
+    {
+        return $exports->download($format, 'Perfiles', [
+            'Código' => fn (Profile $p) => $p->code,
+            'Nombre' => fn (Profile $p) => $p->name,
+            'Fecha de creación' => fn (Profile $p) => $p->created_at?->format('d/m/Y H:i'),
+        ], Profile::orderByDesc('created_at')->get());
     }
 }
