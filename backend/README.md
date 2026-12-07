@@ -88,7 +88,7 @@ Archivo `.env` (se parte de `.env.example`; **nunca se sube al repo**).
 | `APP_URL` | `http://127.0.0.1:8000` | Base de las URLs públicas. **Debe incluir el puerto** de `php artisan serve`; si no, `photo_url` apunta a una dirección incorrecta. |
 | `APP_DEBUG` | `false` | En `true` los errores incluyen `exception`, rutas y `trace`. Solo para desarrollo local. |
 | `APP_LOCALE` | `es` | Idioma de los mensajes de validación y error |
-| `SANCTUM_EXPIRATION` | `480` | Minutos de vida de cada token desde que se emite (480 = 8 horas). Al vencer, la API responde 401 y hay que volver a iniciar sesión. |
+| `SANCTUM_EXPIRATION` | `480` | Minutos de vida de cada token desde que se emite (480 = 8 horas). Al vencer, la API responde 401 y hay que volver a iniciar sesión. `0` desactiva la expiración. |
 | `DB_CONNECTION` | `mongodb` | Conexión por defecto |
 | `DB_URI` | `mongodb+srv://<usuario>:<password>@<cluster>.mongodb.net/` | Cadena de conexión de Atlas |
 | `DB_DATABASE` | `tap_prueba` | Nombre de la base de datos |
@@ -138,6 +138,20 @@ php artisan migrate:fresh --seed   # borra todo y vuelve a crear
 - 6 productos de ejemplo (`PRD-0001` a `PRD-0006`). Se identifican por `name` para no duplicarlos.
 
 > Como los modelos usan el trait `Auditable`, el seeder también deja registros `created` en la bitácora, con `user_id: null` porque no hay usuario logueado.
+
+### Tareas programadas
+
+| Tarea | Frecuencia | Qué hace |
+|---|---|---|
+| `sanctum:prune-expired --hours=24` | Diario, 00:00 | Borra de `personal_access_tokens` los tokens que vencieron hace más de 24 horas. |
+
+```powershell
+php artisan schedule:list                        # ver las tareas registradas
+php artisan schedule:work                        # ejecutar el scheduler en local (se queda corriendo)
+php artisan sanctum:prune-expired --hours=24     # ejecutar la limpieza a mano
+```
+
+En producción se activa con una sola entrada de cron: `* * * * * php /ruta/al/proyecto/artisan schedule:run`.
 
 ---
 
