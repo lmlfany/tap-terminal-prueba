@@ -1,8 +1,42 @@
-.card {
-  background: var(--surface);
-  border-radius: var(--radius-card);
-  padding: 24px;
+.shortcuts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
 
-  h2 { margin: 0 0 8px; font-size: 20px; }
-  p { margin: 0; color: var(--muted); }
+.shortcut {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-alt);
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color 0.15s, background 0.15s;
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--tap-yellow-strong);
+    background: var(--tap-yellow-soft);
+    outline: none;
+  }
+
+  strong { font-size: 15px; font-weight: 600; }
+  small { font-size: 12.5px; color: var(--muted); }
+}
+
+.icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin-bottom: 8px;
+  border-radius: 8px;
+  background: var(--tap-yellow);
+  color: var(--tap-ink);
+
+  mat-icon { width: 20px; height: 20px; font-size: 20px; }
 }

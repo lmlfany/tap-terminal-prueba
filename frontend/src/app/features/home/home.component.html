@@ -1,4 +1,36 @@
+@if (stats().length) {
+  <div class="stats">
+    @for (s of stats(); track s.section) {
+      <app-stat-card
+        [label]="s.label"
+        [value]="counts()[s.section] ?? '—'"
+        [hint]="s.hint"
+        [highlight]="$first"
+        [loading]="counts()[s.section] === undefined"
+      />
+    }
+  </div>
+}
+
 <section class="card">
-  <h2>Panel de administración</h2>
-  <p>Selecciona una sección del menú para comenzar.</p>
+  <div class="card-header">
+    <div>
+      <h2>Accesos rápidos</h2>
+      <p>Secciones disponibles para tus perfiles.</p>
+    </div>
+  </div>
+
+  <div class="shortcuts">
+    @for (item of shortcuts(); track item.section) {
+      <a class="shortcut" [routerLink]="item.path">
+        <span class="icon">
+          <mat-icon fontSet="material-icons-outlined" aria-hidden="true">{{ item.icon }}</mat-icon>
+        </span>
+        <strong>{{ item.label }}</strong>
+        <small>{{ item.description }}</small>
+      </a>
+    } @empty {
+      <p class="empty">Tus perfiles aún no tienen secciones asignadas. Contacta a un administrador.</p>
+    }
+  </div>
 </section>

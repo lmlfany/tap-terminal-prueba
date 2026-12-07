@@ -1,0 +1,25 @@
+:host {
+  display: inline-flex;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+}
+
+img,
+span {
+  width: 100%;
+  height: 100%;
+  border-radius: 8px;
+}
+
+img { object-fit: cover; }
+
+span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--tap-yellow-soft);
+  color: var(--tap-yellow-text);
+  font-size: 12px;
+  font-weight: 600;
+}

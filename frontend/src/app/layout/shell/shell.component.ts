@@ -4,28 +4,15 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map, startWith } from 'rxjs';
+import { SECTION_LINKS } from '../../core/navigation';
 import { AuthService } from '../../core/services/auth.service';
 import { AccountDialogComponent } from '../../features/account/account-dialog/account-dialog.component';
-
-interface MenuItem {
-  section: string;
-  label: string;
-  path: string;
-  icon: string;
-}
 
 /** Título y descripción de la página, tomados de `data` en app.routes.ts. */
 interface PageInfo {
   heading?: string;
   subtitle?: string;
 }
-
-const MENU: MenuItem[] = [
-  { section: 'productos', label: 'Productos', path: '/productos', icon: 'inventory_2' },
-  { section: 'usuarios', label: 'Usuarios', path: '/usuarios', icon: 'group' },
-  { section: 'perfiles', label: 'Perfiles', path: '/perfiles', icon: 'verified_user' },
-  { section: 'bitacora', label: 'Bitácora', path: '/bitacora', icon: 'schedule' },
-];
 
 /** Estructura principal: menú filtrado por las secciones del usuario y encabezado de la página. */
 @Component({
@@ -39,7 +26,7 @@ export class ShellComponent {
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
 
-  readonly menu = computed(() => MENU.filter((item) => this.auth.sections().includes(item.section)));
+  readonly menu = computed(() => SECTION_LINKS.filter((item) => this.auth.sections().includes(item.section)));
 
   /** Perfiles del usuario para la tarjeta del encabezado, ej. "Administrador". */
   readonly profileNames = computed(() => (this.auth.user()?.profiles ?? []).map((p) => p.name).join(' · '));

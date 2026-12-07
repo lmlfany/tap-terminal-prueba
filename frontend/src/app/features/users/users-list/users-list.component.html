@@ -48,7 +48,12 @@
             <tr>
               <td><span class="chip">{{ u.code }}</span></td>
               <td>{{ u.email }}</td>
-              <td>{{ u.name }}</td>
+              <td>
+                <div class="user-cell">
+                  <app-avatar [src]="u.photo_url" [name]="u.name" />
+                  {{ u.name }}
+                </div>
+              </td>
               <td>
                 <div class="chip-list">
                   @for (p of u.profiles ?? []; track p.id) {

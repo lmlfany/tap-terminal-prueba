@@ -14,13 +14,15 @@ import { TableSkeletonComponent } from '../../../shared/components/table-skeleto
 import { PagerComponent } from '../../../shared/components/pager/pager.component';
 import { paginate } from '../../../shared/utils/paginate';
 import { TableSort, dateValue } from '../../../shared/utils/sort';
+import { AvatarComponent } from '../../../shared/components/avatar/avatar.component';
 
 type SortKey = 'code' | 'email' | 'name' | 'created_at';
 
 @Component({
   selector: 'app-users-list',
-  imports: [StatCardComponent, TableSkeletonComponent, PagerComponent],
+  imports: [StatCardComponent, TableSkeletonComponent, PagerComponent, AvatarComponent],
   templateUrl: './users-list.component.html',
+  styleUrl: './users-list.component.scss',
   host: { class: 'page' },
 })
 export class UsersListComponent {
