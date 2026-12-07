@@ -2,9 +2,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnDestroy, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { ModalComponent } from '../../../shared/components/modal/modal.component';
 import { applyServerErrors } from '../../../shared/utils/form-errors';
 import { Profile } from '../../profiles/profile.model';
 import { ProfilesService } from '../../profiles/profiles.service';
@@ -12,7 +11,7 @@ import { UsersService } from '../users.service';
 
 @Component({
   selector: 'app-user-form',
-  imports: [ReactiveFormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [ReactiveFormsModule, MatDialogModule, MatSelectModule, ModalComponent],
   templateUrl: './user-form.component.html',
 })
 export class UserFormComponent implements OnDestroy {
@@ -26,6 +25,8 @@ export class UserFormComponent implements OnDestroy {
   readonly profiles = signal<Profile[]>([]);
   readonly preview = signal<string | null>(null);
   readonly code = signal<string | null>(null);
+  readonly createdAt = signal<string | null>(null);
+  readonly fileName = signal<string | null>(null);
   private objectUrl: string | null = null;
 
   readonly form = this.fb.nonNullable.group({
@@ -42,6 +43,7 @@ export class UserFormComponent implements OnDestroy {
     if (this.userId) {
       this.service.get(this.userId).subscribe((user) => {
         this.code.set(user.code);
+        this.createdAt.set(user.created_at);
         this.preview.set(user.photo_url);
         this.form.patchValue({
           name: user.name,
@@ -57,6 +59,7 @@ export class UserFormComponent implements OnDestroy {
     const file = (event.target as HTMLInputElement).files?.[0] ?? null;
     this.form.controls.photo.setValue(file);
     this.form.controls.photo.markAsTouched();
+    this.fileName.set(file?.name ?? null);
 
     if (this.objectUrl) URL.revokeObjectURL(this.objectUrl);
     this.objectUrl = file ? URL.createObjectURL(file) : null;

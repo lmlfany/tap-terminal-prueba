@@ -8,26 +8,39 @@
     <nav>
       @for (item of menu(); track item.section) {
         <a [routerLink]="item.path" routerLinkActive="active">
-          <mat-icon aria-hidden="true">{{ item.icon }}</mat-icon>
+          <mat-icon fontSet="material-icons-outlined" aria-hidden="true">{{ item.icon }}</mat-icon>
           {{ item.label }}
         </a>
       }
     </nav>
 
     <button class="logout" type="button" (click)="logout()">
-      <mat-icon aria-hidden="true">logout</mat-icon>
+      <mat-icon fontSet="material-icons-outlined" aria-hidden="true">logout</mat-icon>
       Cerrar sesión
     </button>
   </aside>
 
   <main class="content">
-    <header class="welcome">
+    <header class="page-header">
       <div>
-        <p>Bienvenido</p>
-        <h1>{{ auth.user()?.name }}</h1>
+        <p class="greeting">Bienvenido, {{ auth.user()?.name }}</p>
+        <h1>{{ page().heading }}</h1>
+      </div>
+
+      <div class="user-card">
+        <strong>{{ auth.user()?.name }}</strong>
+        <small>{{ auth.user()?.email }}</small>
       </div>
     </header>
 
+    @if (page().subtitle) {
+      <p class="subtitle">{{ page().subtitle }}</p>
+    }
+
     <router-outlet />
+
+    <footer class="breadcrumb">
+      TAP Terminal <span>/</span> Administración <span>/</span> {{ page().heading }}
+    </footer>
   </main>
 </div>

@@ -1,23 +1,27 @@
 .shell {
   display: flex;
   flex-wrap: wrap;
-  gap: 16px;
+  gap: 40px;
   min-height: 100vh;
-  padding: 16px;
+  padding: 16px 28px 16px 16px;
   box-sizing: border-box;
 }
 
 .sidebar {
   flex: 1 1 200px;
-  max-width: 220px;
+  max-width: 216px;
+  min-height: calc(100vh - 32px);
+  position: sticky;
+  top: 16px;
+  align-self: flex-start;
   background: var(--tap-yellow);
   color: var(--tap-ink);
   border-radius: var(--radius-card);
-  padding: 24px 16px;
+  padding: 28px 16px;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 40px;
 
   a, button { color: var(--tap-ink); text-decoration: none; }
 }
@@ -26,16 +30,20 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  font-weight: 700;
-  padding: 0 6px;
+  font-size: 17px;
+  font-weight: 600;
+  padding: 0 8px;
+  white-space: nowrap;
 }
 
 .logo {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
   background: var(--tap-ink);
   color: var(--tap-yellow);
+  font-size: 20px;
+  font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -44,15 +52,18 @@
 nav {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 10px;
 
   a {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
-    border-radius: 10px;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 8px;
+    font-size: 15px;
     font-weight: 500;
+
+    mat-icon { font-size: 20px; width: 20px; height: 20px; }
 
     &:hover { background: rgba(255, 255, 255, 0.45); }
     &.active { background: var(--surface); font-weight: 600; }
@@ -63,13 +74,16 @@ nav {
   margin-top: auto;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
+  gap: 12px;
+  padding: 12px 14px;
   border: none;
-  border-radius: 10px;
+  border-radius: 8px;
   background: transparent;
   font: inherit;
+  font-size: 15px;
   cursor: pointer;
+
+  mat-icon { font-size: 20px; width: 20px; height: 20px; }
 
   &:hover { background: rgba(255, 255, 255, 0.45); }
 }
@@ -79,16 +93,44 @@ nav {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 20px;
+  padding-top: 18px;
 }
 
-.welcome {
-  padding: 8px 8px 0;
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
 
-  p { margin: 0; color: var(--tap-yellow-text); font-weight: 600; }
-  h1 { margin: 2px 0 0; font-size: 30px; }
+  .greeting { margin: 0; font-size: 13px; color: var(--muted); }
+  h1 { margin: 6px 0 0; font-size: 32px; font-weight: 600; }
+}
+
+.user-card {
+  min-width: 180px;
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  strong { font-size: 13px; font-weight: 600; }
+  small { font-size: 11.5px; color: var(--muted); }
+}
+
+.subtitle { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
+
+.breadcrumb {
+  font-size: 12px;
+  color: var(--muted);
+
+  span { margin: 0 4px; }
 }
 
 @media (max-width: 640px) {
-  .sidebar { max-width: none; }
+  .shell { gap: 16px; padding: 16px; }
+  .sidebar { max-width: none; min-height: auto; position: static; }
 }

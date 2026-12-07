@@ -1,20 +1,35 @@
+<div class="stats">
+  <app-stat-card label="Usuarios registrados" [value]="users().length" hint="Equipo de trabajo" highlight />
+</div>
+
 <section class="card">
   <div class="card-header">
     <div>
-      <small>Administración</small>
-      <h2>Usuarios</h2>
+      <h2>Directorio de usuarios</h2>
+      <p>Personas con acceso a TAP Terminal.</p>
     </div>
     <div class="actions">
-      <button class="btn btn-soft" type="button" (click)="download('pdf')">PDF</button>
-      <button class="btn btn-soft" type="button" (click)="download('excel')">Excel</button>
+      <button class="btn btn-neutral" type="button" (click)="download('pdf')">PDF</button>
+      <button class="btn btn-neutral" type="button" (click)="download('excel')">Excel</button>
       <button class="btn btn-primary" type="button" (click)="openForm()">+ Nuevo usuario</button>
     </div>
   </div>
+
+  <input
+    class="search"
+    type="search"
+    placeholder="Buscar por nombre, correo o código"
+    aria-label="Buscar usuarios"
+    [value]="search()"
+    (input)="search.set($any($event.target).value)"
+  />
 
   @if (loading()) {
     <p class="loading">Cargando usuarios…</p>
   } @else if (users().length === 0) {
     <p class="empty">Aún no hay usuarios.</p>
+  } @else if (filtered().length === 0) {
+    <p class="empty">Sin resultados para «{{ search() }}».</p>
   } @else {
     <div class="table-wrap">
       <table class="table">
@@ -28,7 +43,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (u of users(); track u.id) {
+          @for (u of filtered(); track u.id) {
             <tr>
               <td><span class="chip">{{ u.code }}</span></td>
               <td>{{ u.email }}</td>
@@ -46,5 +61,7 @@
         </tbody>
       </table>
     </div>
+
+    <p class="table-footer">Mostrando {{ filtered().length }} de {{ users().length }} usuarios</p>
   }
 </section>

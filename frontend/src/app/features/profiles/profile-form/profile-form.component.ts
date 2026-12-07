@@ -1,17 +1,15 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
+import { ModalComponent } from '../../../shared/components/modal/modal.component';
 import { applyServerErrors } from '../../../shared/utils/form-errors';
-import { Profile, Section } from '../profile.model';
+import { Profile, SECTION_DESCRIPTIONS, Section } from '../profile.model';
 import { ProfilesService } from '../profiles.service';
 
 @Component({
   selector: 'app-profile-form',
-  imports: [ReactiveFormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatCheckboxModule],
+  imports: [ReactiveFormsModule, MatDialogModule, ModalComponent],
   templateUrl: './profile-form.component.html',
 })
 export class ProfileFormComponent {
@@ -22,6 +20,7 @@ export class ProfileFormComponent {
 
   readonly saving = signal(false);
   readonly availableSections = signal<Section[]>([]);
+  readonly descriptions = SECTION_DESCRIPTIONS;
 
   readonly form = this.fb.nonNullable.group({
     name: [this.profile?.name ?? '', [Validators.required, Validators.maxLength(100)]],

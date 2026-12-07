@@ -3,6 +3,19 @@ export type AlertTheme = 'green' | 'red' | 'yellow';
 /** Nombres de Material Icons que usa el modal. */
 export type AlertIcon = 'check_circle' | 'delete' | 'warning' | 'error' | 'info' | 'logout' | 'mail';
 
+/** Datos del registro afectado; si se mandan, el modal usa el diseño de confirmación detallada. */
+export interface AlertDetail {
+  /** Módulo, ej. "Productos". */
+  eyebrow: string;
+  subtitle: string;
+  code: string;
+  name: string;
+  /** Línea secundaria del registro, ej. el precio. */
+  meta?: string;
+  warningTitle: string;
+  warningText: string;
+}
+
 export interface AlertOptions {
   title: string;
   text?: string;
@@ -18,6 +31,7 @@ export interface AlertOptions {
   onConfirm?: () => unknown | Promise<unknown>;
   /** No cerrar al confirmar (ej. cuando onConfirm abre otro modal). */
   skipClose?: boolean;
+  detail?: AlertDetail;
 }
 
 /** Lo que recibe el modal: las opciones ya con sus valores por defecto. */

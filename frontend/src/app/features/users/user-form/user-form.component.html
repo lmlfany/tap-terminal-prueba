@@ -1,66 +1,123 @@
-<h2 mat-dialog-title>{{ userId ? 'Editar usuario' : 'Nuevo usuario' }}</h2>
-
-<form [formGroup]="form" (ngSubmit)="submit()">
-  <mat-dialog-content class="dialog-form">
-    @if (code()) {
-      <p><span class="chip">{{ code() }}</span></p>
-    }
-
-    <div class="photo-field">
-      @if (preview()) {
-        <img [src]="preview()" alt="Vista previa de la foto de perfil" />
-      } @else {
-        <div class="photo-empty" aria-hidden="true">Foto</div>
-      }
-      <label class="btn btn-soft">
-        {{ preview() ? 'Cambiar foto' : 'Subir foto' }}
-        <input type="file" accept="image/jpeg,image/png,image/webp" (change)="onPhoto($event)" hidden />
-      </label>
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <app-modal
+    size="xxl"
+    eyebrow="Usuarios"
+    [title]="userId ? 'Editar usuario' : 'Nuevo usuario'"
+    [subtitle]="userId
+      ? 'Actualiza los datos y los accesos de esta persona.'
+      : 'Registra una persona y asigna sus perfiles de acceso.'"
+  >
+    <div class="modal-box info-grid">
+      <div>
+        <span>Código de usuario</span>
+        <strong>{{ code() ?? 'Se genera al guardar' }}</strong>
+      </div>
+      <div>
+        <span>Fecha de creación</span>
+        <strong>{{ createdAt() ?? 'Registro automático' }}</strong>
+      </div>
     </div>
-    @if (form.controls.photo.touched && form.controls.photo.hasError('required')) {
-      <p class="field-error">La foto de perfil es obligatoria.</p>
-    }
-    @if (form.controls.photo.hasError('server')) {
-      <p class="field-error">{{ form.controls.photo.getError('server') }}</p>
-    }
 
-    <mat-form-field appearance="outline">
-      <mat-label>Nombre</mat-label>
-      <input matInput formControlName="name" />
-      @if (form.controls.name.hasError('required')) { <mat-error>El nombre es obligatorio.</mat-error> }
-      @if (form.controls.name.hasError('server')) { <mat-error>{{ form.controls.name.getError('server') }}</mat-error> }
-    </mat-form-field>
+    <p class="required-note">* Campos obligatorios</p>
 
-    <mat-form-field appearance="outline">
-      <mat-label>Usuario (correo)</mat-label>
-      <input matInput type="email" formControlName="email" />
-      @if (form.controls.email.hasError('required')) { <mat-error>El correo es obligatorio.</mat-error> }
-      @if (form.controls.email.hasError('email')) { <mat-error>Ingresa un correo válido.</mat-error> }
-      @if (form.controls.email.hasError('server')) { <mat-error>{{ form.controls.email.getError('server') }}</mat-error> }
-    </mat-form-field>
+    <div class="field">
+      <span class="label">Foto de perfil *</span>
+      <div class="upload" [class.has-photo]="preview()">
+        @if (preview()) {
+          <img [src]="preview()" alt="Vista previa de la foto de perfil" />
+        }
+        <div class="upload-text">
+          <strong>{{ fileName() ?? (preview() ? 'Foto de perfil' : 'Selecciona una imagen de perfil') }}</strong>
+          <small>{{ preview() && !fileName() ? 'Imagen de perfil actual' : 'JPG, PNG o WEBP' }}</small>
+        </div>
+        <label class="btn btn-soft">
+          {{ preview() ? 'Cambiar foto' : 'Subir foto' }}
+          <input type="file" accept="image/jpeg,image/png,image/webp" (change)="onPhoto($event)" hidden />
+        </label>
+      </div>
+      @if (form.controls.photo.touched && form.controls.photo.hasError('required')) {
+        <p class="field-error">La foto de perfil es obligatoria.</p>
+      }
+      @if (form.controls.photo.hasError('server')) {
+        <p class="field-error">{{ form.controls.photo.getError('server') }}</p>
+      }
+    </div>
 
-    <mat-form-field appearance="outline">
-      <mat-label>Teléfono (opcional)</mat-label>
-      <input matInput formControlName="phone" placeholder="+523312345678" />
-      <mat-hint>Incluye código de país, ej. +52</mat-hint>
-      @if (form.controls.phone.hasError('pattern')) { <mat-error>Debe iniciar con + y el código de país.</mat-error> }
-      @if (form.controls.phone.hasError('server')) { <mat-error>{{ form.controls.phone.getError('server') }}</mat-error> }
-    </mat-form-field>
+    <div class="field">
+      <label for="user-name">Nombre *</label>
+      <input id="user-name" class="input" formControlName="name" placeholder="Escribe el nombre completo" />
+      @if (form.controls.name.touched && form.controls.name.hasError('required')) {
+        <p class="field-error">El nombre es obligatorio.</p>
+      }
+      @if (form.controls.name.hasError('server')) {
+        <p class="field-error">{{ form.controls.name.getError('server') }}</p>
+      }
+    </div>
 
-    <mat-form-field appearance="outline">
-      <mat-label>Perfiles</mat-label>
-      <mat-select formControlName="profile_ids" multiple>
+    <div class="field">
+      <label for="user-email">Usuario (correo electrónico) *</label>
+      <input id="user-email" class="input" type="email" formControlName="email" placeholder="nombre@empresa.com" />
+      <p class="hint">Debe ser un correo electrónico único.</p>
+      @if (form.controls.email.touched && form.controls.email.hasError('required')) {
+        <p class="field-error">El correo es obligatorio.</p>
+      }
+      @if (form.controls.email.touched && form.controls.email.hasError('email')) {
+        <p class="field-error">Ingresa un correo válido.</p>
+      }
+      @if (form.controls.email.hasError('server')) {
+        <p class="field-error">{{ form.controls.email.getError('server') }}</p>
+      }
+    </div>
+
+    <div class="field">
+      <label for="user-phone">Teléfono (opcional)</label>
+      <input id="user-phone" class="input" type="tel" formControlName="phone" placeholder="+525512345678" />
+      <p class="hint">Incluye el código de país, sin espacios. Ej. +525512345678</p>
+      @if (form.controls.phone.touched && form.controls.phone.hasError('pattern')) {
+        <p class="field-error">Debe iniciar con + y el código de país.</p>
+      }
+      @if (form.controls.phone.hasError('server')) {
+        <p class="field-error">{{ form.controls.phone.getError('server') }}</p>
+      }
+    </div>
+
+    <div class="field">
+      <span id="user-profiles-label" class="label">Perfiles de acceso</span>
+      <mat-select
+        class="input"
+        formControlName="profile_ids"
+        multiple
+        placeholder="Selecciona uno o más perfiles"
+        aria-labelledby="user-profiles-label"
+      >
+        <mat-select-trigger>
+          <span class="actions">
+            @for (p of profiles(); track p.id) {
+              @if (form.controls.profile_ids.value.includes(p.id)) {
+                <span class="chip">{{ p.name }}</span>
+              }
+            }
+          </span>
+        </mat-select-trigger>
         @for (p of profiles(); track p.id) {
           <mat-option [value]="p.id">{{ p.name }}</mat-option>
         }
       </mat-select>
-    </mat-form-field>
-  </mat-dialog-content>
+      <p class="hint">El acceso se limita a las secciones de los perfiles asignados.</p>
+      @if (form.controls.profile_ids.hasError('server')) {
+        <p class="field-error">{{ form.controls.profile_ids.getError('server') }}</p>
+      }
+    </div>
 
-  <mat-dialog-actions align="end">
-    <button class="btn btn-neutral" type="button" mat-dialog-close>Cancelar</button>
-    <button class="btn btn-primary" type="submit" [disabled]="saving()">
-      {{ saving() ? 'Guardando…' : 'Guardar' }}
-    </button>
-  </mat-dialog-actions>
+    @if (userId) {
+      <p class="modal-text">La fecha de creación se conserva. Los cambios se registran en la bitácora.</p>
+    }
+
+    <ng-container modal-actions>
+      <button class="btn btn-neutral" type="button" mat-dialog-close>Cancelar</button>
+      <button class="btn btn-primary" type="submit" [disabled]="saving()">
+        {{ saving() ? 'Guardando…' : userId ? 'Guardar cambios' : 'Crear usuario' }}
+      </button>
+    </ng-container>
+  </app-modal>
 </form>

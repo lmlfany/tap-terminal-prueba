@@ -1,28 +1,60 @@
-<div class="alert" [class]="'theme-' + options.theme">
-  <span class="alert-icon">
-    <mat-icon aria-hidden="true">{{ options.icon }}</mat-icon>
-  </span>
+@if (options.detail; as d) {
+  <!-- Confirmación detallada (ej. eliminar un registro) -->
+  <app-modal size="lg" [eyebrow]="d.eyebrow" [title]="options.title" [subtitle]="d.subtitle" [closeDisabled]="busy()">
+    <div class="modal-box modal-hero">
+      <div>
+        <span class="code">{{ d.code }}</span>
+        <h3>{{ d.name }}</h3>
+        @if (d.meta) {
+          <p>{{ d.meta }}</p>
+        }
+      </div>
+    </div>
 
-  <h2 mat-dialog-title>{{ options.title }}</h2>
+    <div class="danger-box" role="alert">
+      <strong>{{ d.warningTitle }}</strong>
+      <p>{{ d.warningText }}</p>
+    </div>
 
-  @if (options.text) {
-    <mat-dialog-content>{{ options.text }}</mat-dialog-content>
-  }
-
-  <mat-dialog-actions align="center">
-    @if (options.textButton2) {
-      <button class="btn btn-neutral" type="button" mat-dialog-close [disabled]="busy()">
-        {{ options.textButton2 }}
+    <ng-container modal-actions>
+      @if (options.textButton2) {
+        <button class="btn btn-neutral" type="button" mat-dialog-close [disabled]="busy()">
+          {{ options.textButton2 }}
+        </button>
+      }
+      <button class="btn btn-danger-solid" type="button" [disabled]="busy()" (click)="confirm()">
+        {{ busy() ? 'Procesando…' : options.textButton }}
       </button>
+    </ng-container>
+  </app-modal>
+} @else {
+  <!-- Aviso simple (éxito, error, sin permiso) -->
+  <div class="alert" [class]="'theme-' + options.theme">
+    <span class="alert-icon">
+      <mat-icon aria-hidden="true">{{ options.icon }}</mat-icon>
+    </span>
+
+    <h2 mat-dialog-title>{{ options.title }}</h2>
+
+    @if (options.text) {
+      <mat-dialog-content>{{ options.text }}</mat-dialog-content>
     }
-    <button
-      class="btn alert-confirm"
-      [class]="'theme-' + (options.buttonTheme ?? options.theme)"
-      type="button"
-      [disabled]="busy()"
-      (click)="confirm()"
-    >
-      {{ busy() ? 'Procesando…' : options.textButton }}
-    </button>
-  </mat-dialog-actions>
-</div>
+
+    <mat-dialog-actions align="center">
+      @if (options.textButton2) {
+        <button class="btn btn-neutral" type="button" mat-dialog-close [disabled]="busy()">
+          {{ options.textButton2 }}
+        </button>
+      }
+      <button
+        class="btn alert-confirm"
+        [class]="'theme-' + (options.buttonTheme ?? options.theme)"
+        type="button"
+        [disabled]="busy()"
+        (click)="confirm()"
+      >
+        {{ busy() ? 'Procesando…' : options.textButton }}
+      </button>
+    </mat-dialog-actions>
+  </div>
+}

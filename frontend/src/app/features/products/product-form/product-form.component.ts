@@ -2,15 +2,14 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
+import { ModalComponent } from '../../../shared/components/modal/modal.component';
 import { applyServerErrors } from '../../../shared/utils/form-errors';
 import { Product } from '../product.model';
 import { ProductsService } from '../products.service';
 
 @Component({
   selector: 'app-product-form',
-  imports: [ReactiveFormsModule, MatDialogModule, MatFormFieldModule, MatInputModule],
+  imports: [ReactiveFormsModule, MatDialogModule, ModalComponent],
   templateUrl: './product-form.component.html',
 })
 export class ProductFormComponent {

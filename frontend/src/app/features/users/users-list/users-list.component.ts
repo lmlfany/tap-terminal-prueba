@@ -1,18 +1,22 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { AlertService } from '../../../shared/services/alert.service';
 import { saveBlob } from '../../../shared/utils/download';
+import { matchesSearch } from '../../../shared/utils/search';
 import { UserDetailComponent } from '../user-detail/user-detail.component';
 import { UserFormComponent } from '../user-form/user-form.component';
 import { UserItem } from '../user.model';
 import { UsersService } from '../users.service';
 import { firstValueFrom } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
+import { StatCardComponent } from '../../../shared/components/stat-card/stat-card.component';
 
 @Component({
   selector: 'app-users-list',
+  imports: [StatCardComponent],
   templateUrl: './users-list.component.html',
+  host: { class: 'page' },
 })
 export class UsersListComponent {
   private readonly service = inject(UsersService);
@@ -22,6 +26,12 @@ export class UsersListComponent {
 
   readonly users = signal<UserItem[]>([]);
   readonly loading = signal(true);
+  readonly search = signal('');
+
+  /** Filtra en el navegador por nombre, correo o código. */
+  readonly filtered = computed(() =>
+    this.users().filter((u) => matchesSearch(this.search(), u.name, u.email, u.code)),
+  );
 
   constructor() {
     this.load();
@@ -40,7 +50,7 @@ export class UsersListComponent {
 
   openForm(user?: UserItem): void {
     this.dialog
-      .open(UserFormComponent, { data: user?.id ?? null, width: '520px' })
+      .open(UserFormComponent, { data: user?.id ?? null })
       .afterClosed()
       .subscribe((saved) => {
         if (saved) {
@@ -52,7 +62,7 @@ export class UsersListComponent {
   }
 
   openDetail(user: UserItem): void {
-    this.dialog.open(UserDetailComponent, { data: user.id, width: '440px' });
+    this.dialog.open(UserDetailComponent, { data: user.id });
   }
 
   remove(user: UserItem): void {
@@ -60,25 +70,32 @@ export class UsersListComponent {
       icon: 'delete',
       theme: 'red',
       title: 'Eliminar usuario',
-      text: `¿Eliminar a "${user.name}"?`,
-      textButton: 'Eliminar',
+      textButton: 'Eliminar usuario',
       textButton2: 'Cancelar',
+      detail: {
+        eyebrow: 'Usuarios',
+        subtitle: 'Confirma que deseas eliminar esta cuenta.',
+        code: user.code,
+        name: user.name,
+        meta: user.email,
+        warningTitle: 'Esta acción no se puede deshacer.',
+        warningText: 'La persona ya no podrá iniciar sesión. Su historial de movimientos se conservará en la bitácora.',
+      },
       onConfirm: async () => {
         try {
           await firstValueFrom(this.service.delete(user.id));
         } catch (err) {
-          // 409: el perfil tiene usuarios asignados; 403/5xx ya los avisa el interceptor.
           if (err instanceof HttpErrorResponse && err.status === 409) {
             this.alert.showAlert({
               icon: 'warning',
               theme: 'yellow',
               title: 'No se puede eliminar',
-              text: err.error?.message ?? 'El perfil tiene usuarios asignados.',
+              text: err.error?.message ?? 'El usuario no se puede eliminar ',
             });
           }
           return;
         }
-        this.alert.showAlert({ title: 'Perfil eliminado' });
+        this.alert.showAlert({ title: 'Usuario eliminado' });
         this.load();
       },
     });

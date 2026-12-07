@@ -1,17 +1,21 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { firstValueFrom } from 'rxjs';
 import { AlertService } from '../../../shared/services/alert.service';
 import { saveBlob } from '../../../shared/utils/download';
+import { matchesSearch } from '../../../shared/utils/search';
 import { ProfileDetailComponent } from '../profile-detail/profile-detail.component';
 import { ProfileFormComponent } from '../profile-form/profile-form.component';
 import { Profile } from '../profile.model';
 import { ProfilesService } from '../profiles.service';
+import { StatCardComponent } from '../../../shared/components/stat-card/stat-card.component';
 
 @Component({
   selector: 'app-profiles-list',
+  imports: [StatCardComponent],
   templateUrl: './profiles-list.component.html',
+  host: { class: 'page' },
 })
 export class ProfilesListComponent {
   private readonly service = inject(ProfilesService);
@@ -20,6 +24,12 @@ export class ProfilesListComponent {
 
   readonly profiles = signal<Profile[]>([]);
   readonly loading = signal(true);
+  readonly search = signal('');
+
+  /** Filtra en el navegador por nombre o código. */
+  readonly filtered = computed(() =>
+    this.profiles().filter((p) => matchesSearch(this.search(), p.name, p.code)),
+  );
 
   constructor() {
     this.load();
@@ -38,7 +48,7 @@ export class ProfilesListComponent {
 
   openForm(profile?: Profile): void {
     this.dialog
-      .open(ProfileFormComponent, { data: profile ?? null, width: '480px' })
+      .open(ProfileFormComponent, { data: profile ?? null })
       .afterClosed()
       .subscribe((saved) => {
         if (saved) {
@@ -49,7 +59,7 @@ export class ProfilesListComponent {
   }
 
   openDetail(profile: Profile): void {
-    this.dialog.open(ProfileDetailComponent, { data: profile, width: '420px' });
+    this.dialog.open(ProfileDetailComponent, { data: profile });
   }
 
   remove(profile: Profile): void {
@@ -57,9 +67,17 @@ export class ProfilesListComponent {
       icon: 'delete',
       theme: 'red',
       title: 'Eliminar perfil',
-      text: `¿Seguro que quieres eliminar el perfil "${profile.name}"?`,
-      textButton: 'Eliminar',
+      textButton: 'Eliminar perfil',
       textButton2: 'Cancelar',
+      detail: {
+        eyebrow: 'Perfiles',
+        subtitle: 'Revisa el impacto antes de eliminar este perfil de acceso.',
+        code: profile.code,
+        name: profile.name,
+        meta: `Acceso a ${profile.sections.map((s) => s.name).join(' · ') || 'ninguna sección'}`,
+        warningTitle: 'Esta acción no se puede deshacer.',
+        warningText: 'Si el perfil tiene usuarios asignados no se podrá eliminar; primero quítalo de esos usuarios.',
+      },
       onConfirm: async () => {
         try {
           await firstValueFrom(this.service.delete(profile.id));

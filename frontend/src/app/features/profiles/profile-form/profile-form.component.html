@@ -1,35 +1,69 @@
-<h2 mat-dialog-title>{{ profile ? 'Editar perfil' : 'Nuevo perfil' }}</h2>
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <app-modal
+    size="xl"
+    eyebrow="Perfiles"
+    [title]="profile ? 'Editar perfil' : 'Nuevo perfil'"
+    [subtitle]="profile
+      ? 'Actualiza el nombre y las secciones a las que tiene acceso.'
+      : 'Define un nombre y las secciones a las que tendrá acceso.'"
+  >
+    <div class="modal-box info-grid">
+      <div>
+        <span>Código de perfil</span>
+        <strong>{{ profile?.code ?? 'Se genera al guardar' }}</strong>
+      </div>
+      <div>
+        <span>Fecha de creación</span>
+        <strong>{{ profile?.created_at ?? 'Registro automático' }}</strong>
+      </div>
+    </div>
 
-<form [formGroup]="form" (ngSubmit)="submit()">
-  <mat-dialog-content class="dialog-form">
-    <mat-form-field appearance="outline">
-      <mat-label>Nombre del perfil</mat-label>
-      <input matInput formControlName="name" />
-      @if (form.controls.name.hasError('required')) { <mat-error>El nombre es obligatorio.</mat-error> }
-      @if (form.controls.name.hasError('server')) { <mat-error>{{ form.controls.name.getError('server') }}</mat-error> }
-    </mat-form-field>
+    <p class="required-note">* Campos obligatorios</p>
 
-    <fieldset class="sections">
-      <legend>Secciones con acceso</legend>
-      @for (s of availableSections(); track s.key) {
-        <mat-checkbox [checked]="isChecked(s.key)" (change)="toggle(s.key, $event.checked)">
-          {{ s.name }}
-        </mat-checkbox>
+    <div class="field">
+      <label for="profile-name">Nombre del perfil *</label>
+      <input id="profile-name" class="input" formControlName="name" placeholder="Escribe el nombre del perfil" />
+      @if (form.controls.name.touched && form.controls.name.hasError('required')) {
+        <p class="field-error">El nombre es obligatorio.</p>
+      }
+      @if (form.controls.name.hasError('server')) {
+        <p class="field-error">{{ form.controls.name.getError('server') }}</p>
+      }
+    </div>
+
+    <fieldset class="field">
+      <legend class="label">Secciones relacionadas *</legend>
+      <p class="hint">Selecciona al menos una sección.</p>
+
+      <div class="option-list">
+        @for (s of availableSections(); track s.key) {
+          <label class="option-card">
+            <input type="checkbox" [checked]="isChecked(s.key)" (change)="toggle(s.key, $any($event.target).checked)" />
+            <span>
+              <strong>{{ s.name }}</strong>
+              @if (descriptions[s.key]) {
+                <small>{{ descriptions[s.key] }}</small>
+              }
+            </span>
+          </label>
+        }
+      </div>
+
+      @if (form.controls.sections.touched && form.controls.sections.value.length === 0) {
+        <p class="field-error">Selecciona al menos una sección.</p>
+      }
+      @if (form.controls.sections.hasError('server')) {
+        <p class="field-error">{{ form.controls.sections.getError('server') }}</p>
       }
     </fieldset>
 
-    @if (form.controls.sections.touched && form.controls.sections.value.length === 0) {
-      <p class="field-error">Selecciona al menos una sección.</p>
-    }
-    @if (form.controls.sections.hasError('server')) {
-      <p class="field-error">{{ form.controls.sections.getError('server') }}</p>
-    }
-  </mat-dialog-content>
+    <p class="modal-text">Los usuarios solo podrán ingresar a las secciones de sus perfiles asignados.</p>
 
-  <mat-dialog-actions align="end">
-    <button class="btn btn-neutral" type="button" mat-dialog-close>Cancelar</button>
-    <button class="btn btn-primary" type="submit" [disabled]="saving()">
-      {{ saving() ? 'Guardando…' : 'Guardar' }}
-    </button>
-  </mat-dialog-actions>
+    <ng-container modal-actions>
+      <button class="btn btn-neutral" type="button" mat-dialog-close>Cancelar</button>
+      <button class="btn btn-primary" type="submit" [disabled]="saving()">
+        {{ saving() ? 'Guardando…' : profile ? 'Guardar cambios' : 'Crear perfil' }}
+      </button>
+    </ng-container>
+  </app-modal>
 </form>

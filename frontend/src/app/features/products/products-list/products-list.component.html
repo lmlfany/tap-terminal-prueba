@@ -1,20 +1,35 @@
+<div class="stats">
+  <app-stat-card label="Productos registrados" [value]="products().length" hint="Catálogo actualizado" highlight />
+</div>
+
 <section class="card">
   <div class="card-header">
     <div>
-      <small>Catálogo</small>
-      <h2>Productos</h2>
+      <h2>Catálogo de productos</h2>
+      <p>Consulta, organiza y actualiza tu inventario.</p>
     </div>
     <div class="actions">
-      <button class="btn btn-soft" type="button" (click)="download('pdf')">PDF</button>
-      <button class="btn btn-soft" type="button" (click)="download('excel')">Excel</button>
+      <button class="btn btn-neutral" type="button" (click)="download('pdf')">PDF</button>
+      <button class="btn btn-neutral" type="button" (click)="download('excel')">Excel</button>
       <button class="btn btn-primary" type="button" (click)="openForm()">+ Nuevo producto</button>
     </div>
   </div>
+
+  <input
+    class="search"
+    type="search"
+    placeholder="Buscar por nombre, código o marca"
+    aria-label="Buscar productos"
+    [value]="search()"
+    (input)="search.set($any($event.target).value)"
+  />
 
   @if (loading()) {
     <p class="loading">Cargando productos…</p>
   } @else if (products().length === 0) {
     <p class="empty">Aún no hay productos.</p>
+  } @else if (filtered().length === 0) {
+    <p class="empty">Sin resultados para «{{ search() }}».</p>
   } @else {
     <div class="table-wrap">
       <table class="table">
@@ -28,7 +43,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (p of products(); track p.id) {
+          @for (p of filtered(); track p.id) {
             <tr>
               <td><span class="chip">{{ p.code }}</span></td>
               <td>{{ p.name }}</td>
@@ -46,5 +61,7 @@
         </tbody>
       </table>
     </div>
+
+    <p class="table-footer">Mostrando {{ filtered().length }} de {{ products().length }} productos</p>
   }
 </section>

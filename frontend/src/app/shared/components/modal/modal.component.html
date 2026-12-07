@@ -1,0 +1,25 @@
+<header class="modal-head">
+  <div>
+    @if (eyebrow()) {
+      <p class="eyebrow">{{ eyebrow() }}</p>
+    }
+    <h2 mat-dialog-title>{{ title() }}</h2>
+    @if (subtitle()) {
+      <p class="subtitle">{{ subtitle() }}</p>
+    }
+  </div>
+
+  @if (!hideClose()) {
+    <button class="modal-close" type="button" mat-dialog-close aria-label="Cerrar" [disabled]="closeDisabled()">
+      <mat-icon aria-hidden="true">close</mat-icon>
+    </button>
+  }
+</header>
+
+<mat-dialog-content class="modal-body">
+  <ng-content />
+</mat-dialog-content>
+
+<footer class="modal-actions" [class.with-line]="footerLine()">
+  <ng-content select="[modal-actions]" />
+</footer>

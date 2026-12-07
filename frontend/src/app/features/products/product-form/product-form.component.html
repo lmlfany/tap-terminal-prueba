@@ -1,41 +1,76 @@
-<h2 mat-dialog-title>{{ product ? 'Editar producto' : 'Nuevo producto' }}</h2>
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <app-modal
+    size="xl"
+    eyebrow="Productos"
+    [title]="product ? 'Editar producto' : 'Nuevo producto'"
+    [subtitle]="product
+      ? 'Actualiza los datos. El código y la fecha no cambian.'
+      : 'Completa la información para agregar un producto al catálogo.'"
+  >
+    <div class="modal-box info-grid">
+      <div>
+        <span>Código de producto</span>
+        <strong>{{ product?.code ?? 'Se genera al guardar' }}</strong>
+      </div>
+      <div>
+        <span>Fecha de creación</span>
+        <strong>{{ product?.created_at ?? 'Registro automático' }}</strong>
+      </div>
+    </div>
 
-<form [formGroup]="form" (ngSubmit)="submit()">
-  <mat-dialog-content class="dialog-form">
+    <p class="required-note">* Campos obligatorios</p>
+
+    <div class="field">
+      <label for="product-name">Nombre *</label>
+      <input id="product-name" class="input" formControlName="name" placeholder="Escribe el nombre del producto" />
+      @if (form.controls.name.touched && form.controls.name.hasError('required')) {
+        <p class="field-error">El nombre es obligatorio.</p>
+      }
+      @if (form.controls.name.hasError('server')) {
+        <p class="field-error">{{ form.controls.name.getError('server') }}</p>
+      }
+    </div>
+
+    <div class="field">
+      <label for="product-brand">Marca *</label>
+      <input id="product-brand" class="input" formControlName="brand" placeholder="Escribe la marca" />
+      @if (form.controls.brand.touched && form.controls.brand.hasError('required')) {
+        <p class="field-error">La marca es obligatoria.</p>
+      }
+      @if (form.controls.brand.hasError('server')) {
+        <p class="field-error">{{ form.controls.brand.getError('server') }}</p>
+      }
+    </div>
+
+    <div class="field">
+      <label for="product-price">Precio *</label>
+      <div class="input input-group" [class.invalid]="form.controls.price.touched && form.controls.price.invalid">
+        <span class="prefix">$</span>
+        <input id="product-price" type="number" step="0.01" min="0" formControlName="price" placeholder="0.00" />
+      </div>
+      <p class="hint">Máximo 3 dígitos enteros (hasta $999.99).</p>
+      @if (form.controls.price.touched && form.controls.price.hasError('required')) {
+        <p class="field-error">El precio es obligatorio.</p>
+      }
+      @if (form.controls.price.hasError('pattern') || form.controls.price.hasError('min')) {
+        <p class="field-error">Máximo 3 dígitos enteros y 2 decimales.</p>
+      }
+      @if (form.controls.price.hasError('server')) {
+        <p class="field-error">{{ form.controls.price.getError('server') }}</p>
+      }
+    </div>
+
     @if (product) {
-      <p><span class="chip">{{ product.code }}</span></p>
+      <p class="modal-text">Los cambios quedarán registrados en la bitácora.</p>
+    } @else {
+      <p class="modal-note">El código y la fecha de creación se asignarán automáticamente al guardar.</p>
     }
 
-    <mat-form-field appearance="outline">
-      <mat-label>Nombre</mat-label>
-      <input matInput formControlName="name" />
-      @if (form.controls.name.hasError('required')) { <mat-error>El nombre es obligatorio.</mat-error> }
-      @if (form.controls.name.hasError('server')) { <mat-error>{{ form.controls.name.getError('server') }}</mat-error> }
-    </mat-form-field>
-
-    <mat-form-field appearance="outline">
-      <mat-label>Marca</mat-label>
-      <input matInput formControlName="brand" />
-      @if (form.controls.brand.hasError('required')) { <mat-error>La marca es obligatoria.</mat-error> }
-      @if (form.controls.brand.hasError('server')) { <mat-error>{{ form.controls.brand.getError('server') }}</mat-error> }
-    </mat-form-field>
-
-    <mat-form-field appearance="outline">
-      <mat-label>Precio</mat-label>
-      <input matInput type="number" step="0.01" min="0" formControlName="price" />
-      <mat-hint>Máximo 3 dígitos (hasta 999.99)</mat-hint>
-      @if (form.controls.price.hasError('required')) { <mat-error>El precio es obligatorio.</mat-error> }
-      @if (form.controls.price.hasError('pattern') || form.controls.price.hasError('min')) {
-        <mat-error>Máximo 3 dígitos y 2 decimales.</mat-error>
-      }
-      @if (form.controls.price.hasError('server')) { <mat-error>{{ form.controls.price.getError('server') }}</mat-error> }
-    </mat-form-field>
-  </mat-dialog-content>
-
-  <mat-dialog-actions align="end">
-    <button class="btn btn-neutral" type="button" mat-dialog-close>Cancelar</button>
-    <button class="btn btn-primary" type="submit" [disabled]="saving()">
-      {{ saving() ? 'Guardando…' : 'Guardar' }}
-    </button>
-  </mat-dialog-actions>
+    <ng-container modal-actions>
+      <button class="btn btn-neutral" type="button" mat-dialog-close>Cancelar</button>
+      <button class="btn btn-primary" type="submit" [disabled]="saving()">
+        {{ saving() ? 'Guardando…' : product ? 'Guardar cambios' : 'Crear producto' }}
+      </button>
+    </ng-container>
+  </app-modal>
 </form>

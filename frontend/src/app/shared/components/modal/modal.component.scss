@@ -1,0 +1,76 @@
+:host {
+  display: block;
+  padding-top: 28px;
+  color: var(--text);
+  letter-spacing: normal;
+}
+
+.modal-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 0 28px 22px;
+
+  > div { flex: 1; min-width: 0; }
+}
+
+.eyebrow {
+  margin: 0 0 10px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--tap-yellow-text);
+}
+
+// mat-dialog-title se deja por accesibilidad (aria-labelledby), sin su estilo de Material.
+h2.mat-mdc-dialog-title {
+  margin: 0;
+  padding: 0;
+  font: 600 26px/1.2 Inter, system-ui, sans-serif;
+  letter-spacing: normal;
+  color: var(--text);
+
+  &::before { display: none; }
+}
+
+.subtitle { margin: 10px 0 0; font-size: 14px; color: var(--muted); }
+
+.modal-close {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 8px;
+  background: var(--neutral-bg);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+
+  mat-icon { font-size: 18px; width: 18px; height: 18px; }
+  &:hover:not(:disabled) { filter: brightness(0.96); }
+  &:disabled { opacity: 0.6; cursor: default; }
+}
+
+// mat-dialog-content solo aporta el scroll; el espaciado es el del diseño.
+.modal-body.mat-mdc-dialog-content {
+  padding: 0 28px;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.45;
+  letter-spacing: normal;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin: 0 28px;
+  padding: 20px 0 28px;
+
+  &.with-line { border-top: 1px solid var(--border); }
+  // Sin acciones proyectadas no se dibuja el pie.
+  &:empty { display: none; }
+}

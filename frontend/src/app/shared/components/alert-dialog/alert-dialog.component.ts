@@ -1,12 +1,13 @@
 import { Component, inject, signal } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
+import { ModalComponent } from '../modal/modal.component';
 import { AlertData } from './alert.model';
 
 /** Modal genérico de aviso o confirmación. Se abre con AlertService. */
 @Component({
   selector: 'app-alert-dialog',
-  imports: [MatDialogModule, MatIconModule],
+  imports: [MatDialogModule, MatIconModule, ModalComponent],
   templateUrl: './alert-dialog.component.html',
   styleUrl: './alert-dialog.component.scss',
 })

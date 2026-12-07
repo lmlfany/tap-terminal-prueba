@@ -1,43 +1,54 @@
 import { Component, inject, signal } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
+import { ModalComponent } from '../../../shared/components/modal/modal.component';
 import { UserItem } from '../user.model';
 import { UsersService } from '../users.service';
 
+/** Modal de solo lectura: datos de contacto, foto y perfiles del usuario. */
 @Component({
   selector: 'app-user-detail',
-  imports: [MatDialogModule],
+  imports: [MatDialogModule, ModalComponent],
   template: `
-    @if (user(); as u) {
-      <h2 mat-dialog-title>Detalle de usuario</h2>
-      <mat-dialog-content>
-        <div class="photo-field">
+    <app-modal
+      size="lg"
+      eyebrow="Usuarios"
+      title="Detalle de usuario"
+      subtitle="Información de contacto y perfiles relacionados."
+    >
+      @if (user(); as u) {
+        <div class="modal-box modal-hero">
           @if (u.photo_url) {
             <img [src]="u.photo_url" [alt]="'Foto de ' + u.name" />
           }
           <div>
-            <strong>{{ u.name }}</strong>
-            <div><span class="chip">{{ u.code }}</span></div>
+            <span class="code">{{ u.code }}</span>
+            <h3>{{ u.name }}</h3>
           </div>
         </div>
-        <dl class="detail-list">
+
+        <dl class="detail-fields single">
           <div><dt>Usuario</dt><dd>{{ u.email }}</dd></div>
-          <div><dt>Teléfono</dt><dd>{{ u.phone ?? 'Sin teléfono' }}</dd></div>
+          <div><dt>Nombre</dt><dd>{{ u.name }}</dd></div>
+          <div><dt>Número de teléfono</dt><dd>{{ u.phone ?? 'Sin teléfono' }}</dd></div>
+          <div><dt>Fecha de creación</dt><dd>{{ u.created_at }}</dd></div>
         </dl>
-        <h3 style="font-size: 14px; margin: 20px 0 8px">Perfiles relacionados</h3>
-        <div class="actions">
+
+        <p class="section-label">Perfiles relacionados</p>
+        <div class="actions modal-text">
           @for (p of u.profiles ?? []; track p.id) {
             <span class="chip">{{ p.name }}</span>
           } @empty {
             <span>Sin perfiles asignados.</span>
           }
         </div>
-      </mat-dialog-content>
-    } @else {
-      <mat-dialog-content><p class="loading">Cargando…</p></mat-dialog-content>
-    }
-    <mat-dialog-actions align="end">
-      <button class="btn btn-neutral" type="button" mat-dialog-close>Cerrar</button>
-    </mat-dialog-actions>
+      } @else {
+        <p class="loading">Cargando…</p>
+      }
+
+      <ng-container modal-actions>
+        <button class="btn btn-primary" type="button" mat-dialog-close>Cerrar</button>
+      </ng-container>
+    </app-modal>
   `,
 })
 export class UserDetailComponent {
