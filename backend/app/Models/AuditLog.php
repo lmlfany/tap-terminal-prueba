@@ -13,7 +13,9 @@ class AuditLog extends Model
     public const UPDATED_AT = null;
 
     protected $connection = 'mongodb';
+
     protected $table = 'audit_logs';
+
     protected $fillable = [
         'model', 'model_id', 'model_code', 'action',
         'before', 'after', 'changed_fields', 'user_id', 'user_name',

@@ -2,21 +2,23 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Auditable;
 use App\Models\Concerns\HasAutoCode;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 use MongoDB\Laravel\Auth\User as Authenticatable;
-use App\Models\Concerns\Auditable;
 
 class User extends Authenticatable
 {
-    use HasApiTokens, HasFactory, Notifiable, HasAutoCode, Auditable;
+    use Auditable, HasApiTokens, HasAutoCode, HasFactory, Notifiable;
 
     public const CODE_PREFIX = 'USR';
 
     protected $connection = 'mongodb';
+
     protected $table = 'users';
+
     /**
      * The attributes that are mass assignable.
      *
@@ -48,6 +50,7 @@ class User extends Authenticatable
             'password' => 'hashed',
         ];
     }
+
     /** Perfiles asignados al usuario. */
     public function profiles()
     {

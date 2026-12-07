@@ -11,6 +11,8 @@ use MongoDB\Laravel\Eloquent\Model;
 class Section extends Model
 {
     protected $connection = 'mongodb';
+
     protected $table = 'sections';
+
     protected $fillable = ['key', 'name'];
 }

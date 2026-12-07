@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureSectionAccess;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -13,7 +14,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->alias([
-            'section' => \App\Http\Middleware\EnsureSectionAccess::class,
+            'section' => EnsureSectionAccess::class,
         ]);
 
         // Responde siempre 401 JSON debido a que aun no hay login en el front
@@ -22,4 +23,3 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions) {
         $exceptions->shouldRenderJsonWhen(fn ($request) => $request->is('api/*'));
     })->create();
-

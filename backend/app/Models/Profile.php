@@ -2,17 +2,19 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Auditable;
 use App\Models\Concerns\HasAutoCode;
 use MongoDB\Laravel\Eloquent\Model;
-use App\Models\Concerns\Auditable;
 
 class Profile extends Model
 {
-    use HasAutoCode, Auditable;
+    use Auditable, HasAutoCode;
 
     public const CODE_PREFIX = 'PRF';
 
     protected $connection = 'mongodb';
+
     protected $table = 'profiles';
+
     protected $fillable = ['code', 'name', 'sections'];
 }

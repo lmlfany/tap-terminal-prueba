@@ -3,13 +3,15 @@
 namespace App\Models\Concerns;
 
 use App\Models\AuditLog;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 
 /**
  * Registra en la bitácora las altas, cambios y bajas del modelo.
  * Nunca guarda la contraseña ni el token de sesión.
  *
- * @mixin \Illuminate\Database\Eloquent\Model
+ * @mixin Model
+ *
  * @method static void created(\Closure|string $callback)
  * @method static void updated(\Closure|string $callback)
  * @method static void deleted(\Closure|string $callback)

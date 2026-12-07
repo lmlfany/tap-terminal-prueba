@@ -2,11 +2,12 @@
 
 namespace Database\Seeders;
 
+use App\Models\Product;
 use App\Models\Profile;
 use App\Models\Section;
 use App\Models\User;
 use Illuminate\Database\Seeder;
-use App\Models\Product;
+
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
@@ -15,7 +16,7 @@ class DatabaseSeeder extends Seeder
             ['key' => 'productos', 'name' => 'Productos'],
             ['key' => 'usuarios', 'name' => 'Usuarios'],
             ['key' => 'perfiles', 'name' => 'Perfiles'],
-            ['key' => 'bitacora', 'name' => 'Bitácora']
+            ['key' => 'bitacora', 'name' => 'Bitácora'],
         ];
 
         foreach ($sections as $s) {

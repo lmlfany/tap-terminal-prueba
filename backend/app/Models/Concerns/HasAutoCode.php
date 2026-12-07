@@ -3,12 +3,14 @@
 namespace App\Models\Concerns;
 
 use App\Services\CodeGenerator;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * Asigna un código automático al crear el documento (ej. PRF-0001).
  * El modelo que use este trait debe definir la constante CODE_PREFIX.
  *
- * @mixin \Illuminate\Database\Eloquent\Model
+ * @mixin Model
+ *
  * @method static void creating(\Closure|string $callback)
  */
 trait HasAutoCode
