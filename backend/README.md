@@ -157,7 +157,8 @@ app/
       Product/ProductRequest.php
       Profile/ProfileRequest.php
       User/StoreUserRequest.php          -> alta (foto requerida)
-      User/UpdateUserRequest.php         -> edición (hereda del alta; foto opcional)
+      User/UpdateUserRequest.php         -> edición parcial (reglas del alta con sometimes, sin foto)
+      User/UpdateUserPhotoRequest.php    -> cambio de foto (solo la regla de la foto)
     Resources/                           -> formato de salida (fechas d/m/Y H:i)
       ProductResource.php · ProfileResource.php · UserResource.php · AuditLogResource.php
   Exports/TableExport.php                -> Excel genérico (encabezados + filas)
@@ -191,7 +192,7 @@ storage/app/public/users/                -> fotos de perfil (no se suben al repo
 
 - **Base URL:** `http://127.0.0.1:8000/api`
 - **Headers:** `Accept: application/json` y, en peticiones con body, `Content-Type: application/json`. Las exportaciones devuelven un archivo (`application/pdf` o `.xlsx`); sus errores también llegan en JSON.
-- **Archivos:** las peticiones con archivo (alta y edición de usuarios con foto) van en `multipart/form-data`. Para **editar con archivo** se usa `POST` con el campo `_method=PUT`: PHP no procesa `multipart/form-data` en `PUT`.
+- **Archivos:** las peticiones con archivo (alta de usuario y cambio de foto) van en `multipart/form-data` y por `POST`: PHP no procesa `multipart/form-data` en `PUT`/`PATCH`. Por eso la foto tiene su propio endpoint (`POST /users/{id}/photo`) y la edición de datos va en `PATCH` con JSON.
 - **Autenticación:** `Authorization: Bearer <token>` (token de Sanctum que devuelve el login).
 - **Permisos:** las rutas de cada módulo usan `auth:sanctum` y después `section:<clave>`.
   ```php
@@ -236,7 +237,8 @@ storage/app/public/users/                -> fotos de perfil (no se suben al repo
 | GET | [`/users`](#get-users) | Lista los usuarios | `section:usuarios` |
 | POST | [`/users`](#post-users) | Crea un usuario (form-data con foto) | `section:usuarios` |
 | GET | [`/users/{id}`](#get-usersid) | Detalle con perfiles relacionados | `section:usuarios` |
-| PUT | [`/users/{id}`](#put-usersid) | Actualiza un usuario (con foto: `POST` + `_method=PUT`) | `section:usuarios` |
+| PATCH | [`/users/{id}`](#patch-usersid) | Actualiza solo los campos enviados (JSON) | `section:usuarios` |
+| POST | [`/users/{id}/photo`](#post-usersidphoto) | Cambia la foto de perfil (form-data) | `section:usuarios` |
 | DELETE | [`/users/{id}`](#delete-usersid) | Elimina un usuario (no a sí mismo) | `section:usuarios` |
 | GET | [`/users/export/{format}`](#exportaciones) | Descarga el listado en PDF o Excel | `section:usuarios` |
 | GET | [`/sections`](#get-sections) | Catálogo de secciones | `section:perfiles` |
@@ -730,16 +732,18 @@ Elimina el perfil **solo si ningún usuario lo tiene asignado**.
 
 Requieren token y la sección **`usuarios`**.
 
-**Validaciones** (`StoreUserRequest` en el alta, `UpdateUserRequest` en la edición):
+**Validaciones** (`StoreUserRequest` en el alta, `UpdateUserRequest` en la edición, `UpdateUserPhotoRequest` en el cambio de foto):
 
-| Campo | Alta | Edición |
+| Campo | Alta (`POST /users`) | Edición (`PATCH /users/{id}`) |
 |---|---|---|
-| `name` | requerido, texto, máx. 150 | igual |
-| `email` | requerido, correo, máx. 150, **único** | igual, ignorando al propio usuario |
-| `phone` | opcional, E.164: `^\+[1-9]\d{7,14}$` | igual |
-| `photo` | **requerida**, `jpg`/`jpeg`/`png`/`webp`, máx. 2 MB | **opcional**; si llega, reemplaza la anterior |
-| `profile_ids` | opcional, arreglo | opcional; si no se envía, se conservan los actuales |
+| `name` | requerido, texto, máx. 150 | opcional; si viene, no puede ir vacío |
+| `email` | requerido, correo, máx. 150, **único** | opcional; si viene, mismas reglas, ignorando al propio usuario |
+| `phone` | opcional, E.164: `^\+[1-9]\d{7,14}$` | opcional; `null` lo borra |
+| `photo` | **requerida**, `jpg`/`jpeg`/`png`/`webp`, máx. 2 MB | no se acepta aquí: va en `POST /users/{id}/photo` (requerida, mismas reglas) |
+| `profile_ids` | opcional, arreglo | opcional; `[]` quita todos los perfiles |
 | `profile_ids.*` | id existente en `profiles`, sin repetir | igual |
+
+En la edición cada regla lleva `sometimes`: si el campo no viene, no se valida ni se modifica.
 
 Antes de validar, el correo se pasa a minúsculas y al teléfono se le quitan espacios y guiones (`+52 55 1234-5678` → `+525512345678`).
 
@@ -841,21 +845,41 @@ Detalle: usuario (correo), nombre, teléfono, foto y **perfiles relacionados** (
 }
 ```
 
-#### `PUT /users/{id}`
+#### `PATCH /users/{id}`
 
-Actualiza el usuario. Registra un `updated` en la bitácora. **200** con `{"data": {...}}`; **404** si no existe; **422** con los mismos errores del alta (excepto foto faltante).
-
-- **Con foto nueva:** `POST /users/{id}` en `form-data` con el campo **`_method=PUT`**. PHP solo procesa `multipart/form-data` en POST; Laravel lee `_method` y lo enruta a `update`. La foto anterior se borra del disco después de guardar el cambio.
-- **Sin foto:** `PUT /users/{id}` con JSON normal. Así también se pueden quitar todos los perfiles (`"profile_ids": []`) o el teléfono (`"phone": null`).
+Actualiza **solo los campos que se envían** (body en JSON). Registra un `updated` en la bitácora con los campos que cambiaron. Un body vacío (`{}`) responde 200 sin cambios.
 
 ```json
 {
-    "name": "Ana López Ruiz",
-    "email": "ana.lopez@example.com",
-    "phone": "+5215598765432",
-    "profile_ids": ["6751f0c2a1b2c3d4e5f60030"]
+    "phone": "+5215598765432"
 }
 ```
+
+**200** con `{"data": {...}}`; **404** si no existe; **422** con los mismos mensajes del alta para los campos enviados (por ejemplo, `"name": ""` → `The name field is required.`).
+
+- Para quitar el teléfono: `"phone": null`. Para quitar todos los perfiles: `"profile_ids": []`.
+- `PUT /users/{id}` apunta al mismo método (lo registra `apiResource`), pero se documenta `PATCH` porque la operación es parcial.
+- Solo JSON: un `PATCH` en `form-data` llega vacío a PHP. La foto se cambia con el endpoint siguiente.
+
+#### `POST /users/{id}/photo`
+
+Cambia **solo la foto de perfil**. Body en `multipart/form-data` con un único campo `photo` (archivo).
+
+Guarda la nueva imagen, actualiza el usuario y **después** borra la foto anterior del disco. Si falla al guardar en la base de datos, borra la imagen nueva para no dejar archivos huérfanos. Registra un `updated` en la bitácora (`before.photo` / `after.photo`).
+
+**200** con `{"data": {...}}` y el nuevo `photo_url`; **404** si no existe.
+
+**422**: sin archivo.
+```json
+{
+    "message": "La foto de perfil es obligatoria.",
+    "errors": {
+        "photo": ["La foto de perfil es obligatoria."]
+    }
+}
+```
+
+Otros mensajes: archivo de otro tipo → `La foto debe ser una imagen JPG, JPEG, PNG o WEBP.`; más de 2 MB → `La foto no debe pesar más de 2 MB.`
 
 #### `DELETE /users/{id}`
 
@@ -1033,7 +1057,7 @@ Archivos en [`../docs/postman/`](../docs/postman/):
 
 > **Exportaciones:** usa **Send and Download** para guardar el PDF o el Excel. El request **Exportar productos (formato inválido)** muestra el 404.
 
-> **Crear usuario** y **Actualizar usuario (con foto)** usan `form-data`: en el campo `photo` selecciona una imagen de tu equipo (Postman no guarda el archivo en la colección). No agregues `Content-Type` a mano.
+> **Crear usuario** y **Cambiar foto de usuario** usan `form-data`: en el campo `photo` selecciona una imagen de tu equipo (Postman no guarda el archivo en la colección). No agregues `Content-Type` a mano.
 
 ---
 

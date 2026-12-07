@@ -2,7 +2,7 @@
 
 Sistema de administración de **productos, usuarios y perfiles** con control de acceso por secciones, bitácora de cambios y exportación a PDF/Excel.
 
-> Estado actual: backend con **autenticación, recuperación de contraseña, permisos por sección, productos, perfiles, usuarios y bitácora**. Faltan exportaciones y el frontend (ver [Checklist](#checklist-del-pdf)).
+> Estado actual: backend con **autenticación, recuperación de contraseña, permisos por sección, productos, perfiles, usuarios, bitácora y exportaciones PDF/Excel**. Falta el frontend (ver [Checklist](#checklist-del-pdf)).
 
 ## Documentación
 
@@ -21,6 +21,8 @@ Sistema de administración de **productos, usuarios y perfiles** con control de 
 | Backend | Laravel 11 · PHP 8.2 |
 | Base de datos | MongoDB Atlas · `mongodb/laravel-mongodb` 5.x |
 | Autenticación | Laravel Sanctum 4 (tokens Bearer) |
+| Exportaciones | `barryvdh/laravel-dompdf` (PDF) · `maatwebsite/excel` (Excel) |
+| Correo | Mailtrap Email Sandbox (SMTP) |
 | Frontend | Angular 19 · TypeScript 5 *(pendiente)* |
 | Documentación de API | Postman (colección v2.1) |
 
@@ -174,22 +176,23 @@ Se consulta con `GET /api/audit-logs`, con filtros por `model` y `model_id` y pa
 ### Productos
 - [x] Listado (Código, Nombre, Precio, Fecha `DD/MM/YYYY HH:MM`) *(backend)*
 - [x] Acciones: Editar, Eliminar, Ver *(backend)*
-- [ ] Descarga PDF y Excel
+- [x] Descarga PDF y Excel *(backend)*
 - [x] Alta con código autogenerado y validaciones *(backend)*
 - [ ] Pantallas *(frontend)*
 
 ### Usuarios
 - [x] Listado (Código, Usuario, Nombre, Fecha `DD/MM/YYYY HH:MM`) *(backend)*
 - [x] Acciones: Editar, Eliminar, Detalle (Usuario, Nombre, Teléfono, Foto, Perfiles relacionados) *(backend)*
-- [ ] Descarga PDF y Excel
+- [x] Descarga PDF y Excel *(backend)*
 - [x] Alta: código autogenerado, foto requerida, correo único, teléfono con código de país *(backend)*
 - [x] Contraseña aleatoria enviada por correo al crear el usuario (Mailtrap) *(backend)*
+- [x] Edición parcial (`PATCH`, campos opcionales) y cambio de foto en su propio endpoint *(backend)*
 - [ ] Pantallas *(frontend)*
 
 ### Perfiles
 - [x] Listado (Código, Nombre, Fecha) *(backend)*
 - [x] Acciones: Editar, Eliminar, Detalle con secciones relacionadas *(backend)*
-- [ ] Descarga PDF y Excel
+- [x] Descarga PDF y Excel *(backend)*
 - [ ] Pantallas con detalle en modal *(frontend)*
 
 ### Consideraciones adicionales
@@ -232,11 +235,12 @@ Se consulta con `GET /api/audit-logs`, con filtros por `model` y `model_id` y pa
 | **Teléfono en formato E.164** (`^\+[1-9]\d{7,14}$`) | Es el estándar internacional: `+`, código de país y número. Antes de validar se quitan espacios y guiones para aceptar `+52 55 1234-5678`. |
 | **Correo único** con `Rule::unique('mongodb.users', 'email')->ignore($id, '_id')`, además del índice único | La regla da un 422 legible; el índice garantiza la unicidad aunque dos altas lleguen al mismo tiempo. El correo se guarda en minúsculas. |
 | `profile_ids` opcional; cada id debe **existir** en `profiles` | Sin llaves foráneas en MongoDB, la integridad se valida en el FormRequest. En el detalle se devuelve `profiles: [{id, code, name}]` listo para mostrarse. |
-| Editar con archivo usando **`POST` + `_method=PUT`** | PHP solo procesa `multipart/form-data` en POST; en un PUT el body llega vacío. Laravel lee `_method` y enruta a `update`. Sin archivo, el `PUT` con JSON funciona normal. |
+| Edición de usuario con **`PATCH`** y campos opcionales (`sometimes`) | `PUT` significa reemplazar el recurso completo; editar un usuario casi siempre es parcial. Solo se valida y guarda lo que se envía, así el cliente no reenvía datos que no cambió y la bitácora registra solo lo que cambió. `PUT /users/{id}` apunta al mismo método (lo registra `apiResource`). |
+| La foto se cambia en su propio endpoint: **`POST /users/{id}/photo`** | PHP solo procesa `multipart/form-data` en `POST`; en `PUT`/`PATCH` el body llega vacío. Antes se usaba `POST` + `_method=PUT` con todos los campos; al separar la foto, la edición de datos queda en `PATCH` con JSON y cada request hace una sola cosa. |
 | **Un usuario no puede eliminarse a sí mismo** (403) | Evita quedarse sin sesión a mitad de la operación o borrar al único administrador por error. |
 | Al eliminar un usuario se **revocan sus tokens** | No quedan tokens huérfanos en `personal_access_tokens`. |
 | Rutas `apiResource('users')` en el grupo `auth:sanctum` + `section:usuarios` | Mismo patrón que productos y perfiles. |
-| **`StoreUserRequest` y `UpdateUserRequest`** separados (el de edición hereda del de alta) | Solo cambia la regla de la foto (requerida vs. opcional); la herencia evita duplicar el resto de las reglas. |
+| `UpdateUserRequest` y `UpdateUserPhotoRequest` **heredan de `StoreUserRequest`** | La edición toma todas las reglas del alta menos la foto y les antepone `sometimes` (`Arr::except`); el cambio de foto toma solo la regla de la foto (`Arr::only`). Las reglas y los mensajes en español viven en un solo lugar. |
 | Lógica de usuarios en **`UserService`** | El controlador queda delgado; la foto, la contraseña y el correo se prueban y reutilizan desde un solo lugar (se inyecta por constructor). |
 | `profiles` **solo en el detalle**, no en el listado | `profiles()` hace una consulta por usuario; en el listado serían N consultas extra para datos que la tabla no muestra. |
 | Correos con **Mailtrap Email Sandbox** (SMTP) en lugar de `MAIL_MAILER=log` | Con `log` el correo completo, contraseña incluida, quedaba en texto plano en `storage/logs/laravel.log`: la única forma de conocerla era leer logs, que es mala práctica. El sandbox de Mailtrap recibe el correo real por SMTP y lo atrapa en una bandeja de pruebas, sin entregarlo a buzones reales. |
@@ -245,9 +249,16 @@ Se consulta con `GET /api/audit-logs`, con filtros por `model` y `model_id` y pa
 | En la recuperación, **primero se envía el correo y después se guarda** la contraseña | Si el envío falla, la contraseña actual sigue funcionando y el usuario no queda bloqueado; el error se registra con `report()`. |
 | Al recuperar la contraseña se **revocan todos los tokens** del usuario | Cierra las sesiones abiertas con la contraseña anterior. |
 | **`throttle:3,1`** en la recuperación | La ruta es pública y cambia la contraseña de quien tenga ese correo; limitarla evita que se abuse de ella para enviar correos o bloquear usuarios. |
+| **Exportaciones genéricas:** un `ExportService`, una clase `TableExport` (Excel) y una vista `exports.table` (PDF) para los tres módulos | Cada controlador solo declara sus columnas; agregar un módulo nuevo es un método de ~10 líneas. Es la "clase genérica" que pide el examen. |
+| Columnas como **closures** (`encabezado => fn ($modelo) => valor`) en lugar de reutilizar los API Resources | Cada módulo decide el formato de cada celda. `UserResource` incluiría `profiles` en esta ruta (una consulta extra por usuario) y el archivo solo necesita las columnas del listado. |
+| Rutas `GET /{módulo}/export/{format}` con `whereIn('format', ExportService::FORMATS)` | Un método por módulo para ambos formatos; la ruta hereda el permiso `section:<módulo>` del listado. Un formato no soportado no coincide con la ruta (404) sin llegar al controlador. La lista de formatos vive en un solo lugar. |
+| PDF con fuente **DejaVu Sans** | Viene con dompdf y soporta acentos y ñ ("Código", "Fecha de creación"). |
+| En Excel el precio se exporta **como número** | Se puede sumar, ordenar y filtrar en la hoja. |
 | `login` y `me` devuelven el usuario con **`UserResource`** | Mismo formato que `GET /users/{id}` (`photo_url`, `profiles`, fechas `d/m/Y H:i`); nunca expone `password` ni rutas internas del disco. |
 | **Pendiente (si da tiempo):** recuperación con código o enlace de un solo uso | Lo ideal es enviar un código o enlace temporal y que el usuario elija su nueva contraseña (o forzar el cambio de la temporal al iniciar sesión). Se dejó la contraseña temporal porque es lo que pide el PDF ("enviar credenciales al correo"). |
 | **Pendiente (al final):** entrega de correos a buzones reales | El sandbox de Mailtrap no entrega al destinatario; quien revise en local ve los correos en su propia bandeja de Mailtrap (con sus credenciales en `.env`). Para entregar a correos reales se necesita un SMTP de envío (Mailtrap Email Sending con dominio verificado u otro proveedor). |
+| **Pendiente (si da tiempo):** edición parcial (`PATCH`) también en productos y perfiles | Hoy usan un solo `ProductRequest`/`ProfileRequest` para alta y edición, así que en la edición todos los campos son obligatorios. Se aplicaría el mismo patrón que en usuarios (`sometimes` en un request de edición). |
+| **Pendiente (si da tiempo):** filtros, orden y paginación en los listados (`?search=&sort=&direction=&page=&per_page=`) | Con `laravel-mongodb` se traduce a `where` con regex, `orderBy` y `paginate` (como en la bitácora). Los campos de orden deben venir de una lista permitida. Alternativa sin backend: `MatTableDataSource` de Angular Material filtra, ordena y pagina en el cliente. |
 | **Pendiente (si da tiempo):** exportar por negociación de contenido (`GET /products` con `Accept: application/pdf` o `.xlsx`) | Un solo endpoint por recurso: el listado y sus descargas son representaciones del mismo recurso, sin rutas extra. Se usó `/{módulo}/export/{format}` por ser más fácil de probar y descargar desde un enlace; ambas formas pueden convivir. |
 
 ---
